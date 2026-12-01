@@ -70,8 +70,11 @@ def star_times(recent: int, old: int = 0) -> list[datetime]:
     return stamps + [SINCE - timedelta(hours=k + 1) for k in range(old)]
 
 
-def fake_star_fetch(stars: dict[str, list[datetime]], fail=()):
-    """REST /repos/{name}/stargazers 를 흉내 냅니다(오래된 순, 100개씩, starred_at 포함)."""
+def fake_star_fetch(stars: dict[str, list[datetime]], fail=(), forbidden=False):
+    """REST /repos/{name}/stargazers 를 흉내 냅니다(오래된 순, 100개씩, starred_at 포함).
+
+    fail 에 든 저장소는 422, forbidden=True 면 모든 저장소가 403(Actions 의 GITHUB_TOKEN 과 같은 응답)입니다.
+    """
     calls: list[tuple[str, int]] = []
 
     def fetch(path, params=None, token="", *, accept=None, raw=False, retries=3):
@@ -82,8 +85,10 @@ def fake_star_fetch(stars: dict[str, list[datetime]], fail=()):
         calls.append((name, page))
         if accept != wa.STAR_MEDIA_TYPE:
             raise AssertionError("starred_at 을 받으려면 star+json 형식이 필요합니다")
+        if forbidden:
+            raise wa.GitHubAPIError(f"GitHub API 오류 403: {path} — Resource not accessible by integration", status=403)
         if name in fail:
-            raise wa.GitHubAPIError("GitHub API 오류 422: pagination is limited")
+            raise wa.GitHubAPIError("GitHub API 오류 422: pagination is limited", status=422)
         stamps = sorted(stars.get(name, []))
         return [{"starred_at": s.strftime("%Y-%m-%dT%H:%M:%SZ"), "user": {"login": "u"}}
                 for s in stamps[(page - 1) * 100: page * 100]]
@@ -239,11 +244,13 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(wa.exclusion_reason(make_repo(5, description="AI agent for crypto trading"), cfg),
                          "제외 키워드(crypto)")
 
-    def test_filter_keeps_agents_sorted_by_total_stars_and_caps(self):
+    def test_filter_keeps_every_agent_sorted_by_total_stars(self):
         repos = [make_repo(5), make_repo(1), make_repo(3, fork=True), make_repo(2)]
+        repos += [make_repo(100 + i, stargazers_count=60) for i in range(600)]  # 작은 저장소도 모두 남아야 다음 주 비교 가능
         with quiet():
-            kept = wa.filter_candidates(repos, wa.Config(max_candidates=2))
-        self.assertEqual([r["full_name"] for r in kept], ["owner1/agent-1", "owner2/agent-2"])
+            kept = wa.filter_candidates(repos, wa.Config())
+        self.assertEqual([r["full_name"] for r in kept[:3]], ["owner1/agent-1", "owner2/agent-2", "owner5/agent-5"])
+        self.assertEqual(len(kept), 603)
 
 
 class SearchTests(unittest.TestCase):
@@ -290,10 +297,14 @@ class RecentStarTests(unittest.TestCase):
 
 
 class WeeklyStarTests(unittest.TestCase):
-    def count(self, repos, snapshot=None, stars=None, token="t", keep=wa.RANK_BUFFER, fail=()):
-        fetch = fake_star_fetch(stars or {}, fail=fail)
-        with quiet():
-            counts = wa.count_weekly_stars(repos, SINCE, NOW, token, snapshot, fetch, keep=keep)
+    def count(self, repos, snapshot=None, stars=None, token="t", keep=wa.RANK_BUFFER, fail=(), forbidden=False,
+              max_lookups=wa.DEFAULT_MAX_STAR_LOOKUPS):
+        fetch = fake_star_fetch(stars or {}, fail=fail, forbidden=forbidden)
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            counts = wa.count_weekly_stars(repos, SINCE, NOW, token, snapshot, fetch, keep=keep,
+                                           max_lookups=max_lookups)
+        self.warnings = err.getvalue()
         return counts, fetch
 
     def test_picks_new_snapshot_or_stargazers_and_skips_huge_repos(self):
@@ -354,6 +365,24 @@ class WeeklyStarTests(unittest.TestCase):
         counts, _ = self.count([make_repo(5, stargazers_count=200)], fail={"owner5/agent-5"})
         self.assertFalse(counts["owner5/agent-5"].found)
 
+    def test_forbidden_star_list_stops_lookups_after_the_first_403(self):
+        repos = [make_repo(i, stargazers_count=1000 - i * 100) for i in range(1, 6)]  # 기록 없는 저장소 5곳
+        repos.append(make_repo(9, stargazers_count=800))                                # 7일 전 기록 있음
+        counts, fetch = self.count(repos, {"owner9/agent-9": (700, NOW - timedelta(days=7))}, forbidden=True)
+        self.assertEqual(fetch.calls, [("owner1/agent-1", 9)])  # 첫 403 이후로는 묻지 않음
+        self.assertEqual(self.warnings.count("[경고]"), 1)      # 경고도 한 번만
+        self.assertEqual({counts[f"owner{i}/agent-{i}"].method for i in range(1, 6)}, {"no_access"})
+        self.assertEqual((counts["owner9/agent-9"].method, counts["owner9/agent-9"].weekly), ("snapshot", 100))
+        self.assertIn("지난 실행 기록이 없는 저장소 5곳", wa.build_caveat(counts))
+
+    def test_star_list_lookups_stop_at_the_budget(self):
+        repos = [make_repo(1, stargazers_count=300), make_repo(2, stargazers_count=200)]
+        stars = {"owner1/agent-1": star_times(30, 270), "owner2/agent-2": star_times(20, 180)}
+        counts, fetch = self.count(repos, stars=stars, max_lookups=1)
+        self.assertEqual((counts["owner1/agent-1"].method, counts["owner1/agent-1"].weekly), ("stargazers", 30))
+        self.assertEqual(counts["owner2/agent-2"].method, "budget")
+        self.assertEqual({name for name, _ in fetch.calls}, {"owner1/agent-1"})
+
     def test_rank_orders_by_weekly_then_total_and_drops_zero(self):
         repos = [make_repo(1), make_repo(2), make_repo(3), make_repo(4)]
         counts = {
@@ -367,9 +396,12 @@ class WeeklyStarTests(unittest.TestCase):
                          ["owner2/agent-2", "owner3/agent-3", "owner1/agent-1"])
 
     def test_caveat_mentions_excluded_and_estimated_counts(self):
-        caveat = wa.build_caveat({"a/x": wa.StarCount(method="too_big", found=False),
-                                  "b/y": wa.StarCount(weekly=5, method="snapshot", estimated=True)})
-        self.assertIn("4만 개를 넘는 저장소 1곳", caveat)
+        counts = {"a/x": wa.StarCount(total=50_000, method="too_big", found=False),
+                  "a/w": wa.StarCount(total=900, method="no_access", found=False),
+                  "a/v": wa.StarCount(total=80, method="no_access", found=False),  # 10위(주간 100)보다 작아 순위와 무관
+                  "b/y": wa.StarCount(weekly=5, method="snapshot", estimated=True)}
+        caveat = wa.build_caveat(counts, min_weekly=100)
+        self.assertIn("지난 실행 기록이 없는 저장소 2곳", caveat)
         self.assertIn("'추정' 표시", caveat)
         self.assertEqual(wa.build_caveat({"c/z": wa.StarCount(weekly=1, method="new")}), "")
 
@@ -377,10 +409,12 @@ class WeeklyStarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "data" / "star-snapshot.json"
             previous = {"old/gone": (5, NOW - timedelta(days=40)), "kept/away": (7, NOW - timedelta(days=10)),
-                        "a/one": (1, NOW - timedelta(days=7))}
-            wa.save_snapshot(path, previous, NOW, {"a/one": 3, "b/two": 2})
-            self.assertEqual(wa.load_snapshot(path), {"kept/away": (7, NOW - timedelta(days=10)),
-                                                       "a/one": (3, NOW), "b/two": (2, NOW)})
+                        "a/one": (1, NOW - timedelta(days=7)), "c/fresh": (4, NOW - timedelta(hours=9))}
+            saved = wa.save_snapshot(path, previous, NOW, {"a/one": 3, "b/two": 2, "c/fresh": 9})
+            expected = {"kept/away": (7, NOW - timedelta(days=10)), "a/one": (3, NOW), "b/two": (2, NOW),
+                        "c/fresh": (4, NOW - timedelta(hours=9))}  # 6일이 안 된 기록은 재실행해도 그대로 유지
+            self.assertEqual(saved, expected)
+            self.assertEqual(wa.load_snapshot(path), expected)
             path.write_text("{broken", encoding="utf-8")
             self.assertEqual(wa.load_snapshot(path), {})
             self.assertEqual(wa.load_snapshot(Path(tmp) / "missing.json"), {})
@@ -579,10 +613,10 @@ class PipelineTests(unittest.TestCase):
             return SAMPLE_README
         return self.star_fetch(path, params, token, accept=accept, raw=raw, retries=retries)
 
-    def run_pipeline(self, tmp, dry_run=False, previous=None):
+    def run_pipeline(self, tmp, dry_run=False, previous=None, previous_age=timedelta(days=7)):
         snapshot_path = Path(tmp) / "data" / "star-snapshot.json"
         if previous is not None:
-            wa.save_snapshot(snapshot_path, {}, NOW - timedelta(days=7), previous)
+            wa.save_snapshot(snapshot_path, {}, NOW - previous_age, previous)
         sent = []
         cfg = wa.Config(github_token="t", mail_from="sender@example.com", mail_to=["team@example.com"],
                         smtp_password="x", output_dir=Path(tmp), snapshot_path=snapshot_path, dry_run=dry_run)
@@ -603,7 +637,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(re.findall(r"^## \d+\. (\S+)", text_body, flags=re.M),
                          [f"agent-{i}" for i in range(30, 20, -1)])  # 주간 스타 90, 87, … 순
         self.assertIn("이번 주 ★ +90", text_body)
-        self.assertIn("4만 개를 넘는 저장소 1곳", text_body)
+        self.assertIn("지난 실행 기록이 없는 저장소 1곳", text_body)  # 4만 개가 넘는 agent-99
         self.assertNotIn("fastdb", text_body)
         self.assertEqual(html_body.count("공식 링크:"), 10)
         self.assertEqual(len(saved), 31)
@@ -618,8 +652,62 @@ class PipelineTests(unittest.TestCase):
         headings = re.findall(r"^## \d+\. (\S+)", text_body, flags=re.M)
         self.assertEqual(headings[:3], ["agent-99", "agent-30", "agent-29"])
         self.assertIn("이번 주 ★ +1,000", text_body)
-        self.assertNotIn("4만 개를 넘는", text_body)
+        self.assertNotIn("지난 실행 기록이 없는", text_body)
         self.assertEqual(self.star_fetch.calls, [])  # 모두 지난 기록과 비교 → 스타 목록 조회 없음
+
+    def test_actions_token_ranks_through_the_snapshot_without_star_lists(self):
+        self.star_fetch = fake_star_fetch({}, forbidden=True)  # GitHub Actions 기본 토큰: 스타 목록 403
+        previous = {f"owner{i}/agent-{i}": 5 for i in range(1, 31)}
+        previous["owner99/agent-99"] = 49_000
+        with tempfile.TemporaryDirectory() as tmp:
+            _, sent, _ = self.run_pipeline(tmp, previous=previous)
+        headings = re.findall(r"^## \d+\. (\S+)", sent[0][2], flags=re.M)
+        self.assertEqual(headings[:3], ["agent-99", "agent-30", "agent-29"])
+        self.assertEqual(self.star_fetch.calls, [])
+
+    def test_first_run_without_star_access_only_saves_the_baseline(self):
+        self.star_fetch = fake_star_fetch({}, forbidden=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary.md"
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+                md_path, sent, snapshot_path = self.run_pipeline(tmp)
+            saved = wa.load_snapshot(snapshot_path)
+            notice = summary.read_text(encoding="utf-8")
+            reports = sorted(p.name for p in Path(tmp).glob("*.md") if p.name != "summary.md")
+        self.assertIsNone(md_path)        # 실패(DigestError)가 아니라 정상 종료
+        self.assertEqual(sent, [])        # 메일은 보내지 않음
+        self.assertEqual(reports, [])
+        self.assertEqual(len(saved), 31)  # 다음 실행의 비교 기준은 저장
+        self.assertEqual(len(self.star_fetch.calls), 1)
+        self.assertIn("스타 기록만 저장했습니다", notice)
+        self.assertIn("2026-12-02(수) 15:00(KST) 이후 실행부터", notice)
+
+    def test_rerun_within_12_hours_keeps_the_earlier_baseline(self):
+        self.star_fetch = fake_star_fetch({}, forbidden=True)
+        previous = {f"owner{i}/agent-{i}": 5 for i in range(1, 31)}
+        with tempfile.TemporaryDirectory() as tmp:
+            md_path, sent, snapshot_path = self.run_pipeline(tmp, previous=previous, previous_age=timedelta(hours=2))
+            saved = wa.load_snapshot(snapshot_path)
+        self.assertIsNone(md_path)
+        self.assertEqual(sent, [])
+        self.assertEqual(saved["owner1/agent-1"], (5, NOW - timedelta(hours=2)))  # 기준 시각을 앞당기지 않음
+        self.assertEqual(saved["owner99/agent-99"], (50_000, NOW))                # 새 후보는 추가
+
+    def test_dry_run_before_the_baseline_matures_says_when_mail_starts(self):
+        self.star_fetch = fake_star_fetch({}, forbidden=True)
+        previous = {f"owner{i}/agent-{i}": 5 for i in range(1, 31)}
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary.md"
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+                md_path, sent, snapshot_path = self.run_pipeline(tmp, dry_run=True, previous=previous,
+                                                                 previous_age=timedelta(hours=2))
+            saved = wa.load_snapshot(snapshot_path)
+            notice = summary.read_text(encoding="utf-8")
+        self.assertIsNone(md_path)
+        self.assertEqual(sent, [])
+        self.assertNotIn("owner99/agent-99", saved)  # dry run 은 기록을 바꾸지 않음
+        self.assertIn("[DRY RUN]", notice)
+        self.assertIn("2026-12-02(수) 13:00(KST) 이후 실행부터", notice)  # 2시간 전 기록 + 12시간
 
     def test_dry_run_does_not_send_or_save_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -628,23 +716,24 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(sent, [])
 
     def test_snapshot_is_saved_even_when_validation_fails(self):
-        self.repos = self.repos[:5]  # 후보가 5곳뿐 → 10개를 못 채워 발송하지 않음
+        self.repos = self.repos[:5]  # 지난 기록은 있지만 후보가 5곳뿐 → 10개를 못 채워 발송하지 않음
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(wa.DigestError):
-                self.run_pipeline(tmp)
-            self.assertEqual(len(wa.load_snapshot(Path(tmp) / "data" / "star-snapshot.json")), 5)
+                self.run_pipeline(tmp, previous={f"owner{i}/agent-{i}": 5 for i in range(1, 6)})
+            saved = wa.load_snapshot(Path(tmp) / "data" / "star-snapshot.json")
+        self.assertEqual(saved["owner1/agent-1"], (8, NOW))  # 7일 된 기록은 이번 값으로 갱신
 
 
 class ConfigTests(unittest.TestCase):
     def test_from_env_parses_values_and_strips_app_password(self):
         env = {"GITHUB_TOKEN": "ghp_test", "MAIL_FROM": "sender@example.com", "MAIL_TO": "a@example.com, b@example.com",
                "SMTP_PASSWORD": "abcd efgh ijkl mnop", "ANTHROPIC_API_KEY": "", "MIN_STARS": "100",
-               "MAX_CANDIDATES": "300", "EXCLUDE_KEYWORDS": "Crypto, VPN"}
+               "MAX_STAR_LOOKUPS": "300", "EXCLUDE_KEYWORDS": "Crypto, VPN"}
         with mock.patch.dict(os.environ, env, clear=True):
             cfg = wa.Config.from_env()
         self.assertEqual(cfg.mail_to, ["a@example.com", "b@example.com"])
         self.assertEqual(cfg.smtp_password, "abcdefghijklmnop")
-        self.assertEqual((cfg.min_stars, cfg.max_candidates), (100, 300))
+        self.assertEqual((cfg.min_stars, cfg.max_star_lookups), (100, 300))
         self.assertEqual(cfg.exclude_keywords, ("crypto", "vpn"))
         cfg.check()
 
