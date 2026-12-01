@@ -1,6 +1,10 @@
 {
  "version": 2,
  "stars": {
+  "0xethanq/astra-quant-agent": {
+   "count": 428,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "1Panel-dev/MaxKB": {
    "count": 23237,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -9,17 +13,57 @@
    "count": 22181,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "23blocks-OS/ai-maestro": {
+   "count": 862,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "54yyyu/zotero-mcp": {
    "count": 6136,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "5dive-ai/5dive": {
+   "count": 138,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "777genius/agent-teams-ai": {
    "count": 2592,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "AIOSAI/AIPass": {
+   "count": 323,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ARPAHLS/skillware": {
+   "count": 195,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "AVADSA25/codec": {
+   "count": 107,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Abilityai/trinity": {
+   "count": 822,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Agent-Field/CodeAF": {
+   "count": 869,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Agent-Field/SWE-AF": {
+   "count": 1142,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Agenta-AI/agenta": {
    "count": 4953,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "AgentiLoop/Agent": {
+   "count": 660,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "AgileRL/AgileRL": {
+   "count": 974,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "Anil-matcha/suparagent": {
    "count": 7230,
@@ -29,6 +73,10 @@
    "count": 2057,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Apeireth/Apeireth": {
+   "count": 371,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ApodexAI/FrontierAgent": {
    "count": 5453,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -36,6 +84,10 @@
   "ArcReel/ArcReel": {
    "count": 6936,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "ArcheOne-AI/RoboScript": {
+   "count": 444,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "Arize-ai/phoenix": {
    "count": 12495,
@@ -45,6 +97,10 @@
    "count": 3354,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "AskTheWay/dsh-auto-memory": {
+   "count": 140,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "AstrBotDevs/AstrBot": {
    "count": 47779,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -52,6 +108,10 @@
   "Atmosphere/atmosphere": {
    "count": 3843,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Azure/agent-landing-zone": {
+   "count": 1204,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "BaaRai/ARTEX": {
    "count": 26990,
@@ -61,9 +121,29 @@
    "count": 11793,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Bino5150/lumina": {
+   "count": 197,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "BlackBeltTechnology/pi-agent-dashboard": {
+   "count": 357,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "BlockRunAI/Franklin": {
+   "count": 570,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "BloopAI/vibe-kanban": {
    "count": 28864,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Britneycode/dsh-fish-soul": {
+   "count": 58,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Bruce848647703/Atlas-MultiAsset-Advisor": {
+   "count": 144,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "Budibase/budibase": {
    "count": 28464,
@@ -73,9 +153,29 @@
    "count": 7812,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Burns1028/moa-plus": {
+   "count": 375,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "CHSZLab/AgenticAlgorithmEngineering": {
+   "count": 177,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "CIRISAI/CIRISAgent": {
+   "count": 58,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "CYFARE/Mariana-Studio": {
+   "count": 63,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Canner/WrenAI": {
    "count": 18438,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "ChaitanyaEswarRajeshJakki/gemini-youtube-automation": {
+   "count": 391,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "ChatLab/ChatLab": {
    "count": 7708,
@@ -89,9 +189,17 @@
    "count": 1357,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Chorus-AIDLC/Chorus": {
+   "count": 1239,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ChromeDevTools/chrome-devtools-mcp": {
    "count": 59969,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Clarklevis1995/dsh-mobile": {
+   "count": 856,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "CloakHQ/CloakBrowser": {
    "count": 34893,
@@ -104,6 +212,10 @@
   "ComposioHQ/composio": {
    "count": 31386,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "ConardLi/easy-agent": {
+   "count": 1032,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "CopilotKit/CopilotKit": {
    "count": 39067,
@@ -133,9 +245,25 @@
    "count": 49388,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Deuz-AI/Deuz-SDK": {
+   "count": 504,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Developing-Gamer/agent-sim": {
+   "count": 650,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Dodaios/ste80-humanizer": {
+   "count": 1189,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Dokploy/dokploy": {
    "count": 38798,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "DougTrajano/pydantic-ai-skills": {
+   "count": 382,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "EKKOLearnAI/ekko-studio": {
    "count": 11843,
@@ -145,9 +273,21 @@
    "count": 5113,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "EMI-Group/genesis": {
+   "count": 837,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Ebony-Vinyl/dsh-our-free-model": {
    "count": 91427,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Enderfga/claw-orchestrator": {
+   "count": 626,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "EvannZhongg/Nosis": {
+   "count": 129,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "EverMind-AI/EverOS": {
    "count": 14033,
@@ -177,6 +317,10 @@
    "count": 5853,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Fzkuji/OpenProgram": {
+   "count": 411,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "GetBindu/Bindu": {
    "count": 9943,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -184,6 +328,14 @@
   "GetStream/Agents": {
    "count": 8225,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "GizClaw/flowcraft": {
+   "count": 410,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Gnosil/semantix": {
+   "count": 816,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "GoogleCloudPlatform/generative-ai": {
    "count": 18010,
@@ -241,6 +393,10 @@
    "count": 2906,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "INSANE0777/Awwwards-mcp": {
+   "count": 1003,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Infisical/infisical": {
    "count": 30915,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -257,6 +413,14 @@
    "count": 8506,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "JimLiu/open-artifact": {
+   "count": 841,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Johnson-Durui/ApexCluster": {
+   "count": 323,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "JosssphZhou/poki": {
    "count": 2373,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -264,6 +428,10 @@
   "JuliusBrussee/caveman": {
    "count": 123991,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Junhan2/ztd-charts": {
+   "count": 409,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "K-Dense-AI/scientific-agent-skills": {
    "count": 59067,
@@ -273,6 +441,10 @@
    "count": 6916,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "KbWen/agentic-os": {
+   "count": 248,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "KnockOutEZ/wigolo": {
    "count": 5568,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -281,9 +453,17 @@
    "count": 6385,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Lanqiao-Luca/ai-java-workflow": {
+   "count": 340,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Leonxlnx/taste-skill": {
    "count": 123620,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Lethe044/hermes-life-os": {
+   "count": 248,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "LibreChat-AI/LibreChat": {
    "count": 47702,
@@ -293,13 +473,33 @@
    "count": 1888,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "LofiSu/LofiBot": {
+   "count": 166,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Luciole-Studio/Misaka-Agent": {
+   "count": 262,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "LuminaBench/lumina-sfx": {
+   "count": 311,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Lumiwealth/lumibot": {
    "count": 2264,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "MZULALI/xj-scanner": {
+   "count": 421,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Mai-with-u/MaiBot": {
    "count": 7160,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Makson179/Bello": {
+   "count": 452,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "MaxMiksa/Autonomous-Company": {
    "count": 3225,
@@ -333,9 +533,21 @@
    "count": 6312,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "MoritzPindorek/Five-Laws-of-AI-Agents": {
+   "count": 307,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Moxxkidd/foam": {
+   "count": 136,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "MrLesk/Backlog.md": {
    "count": 7536,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Muvon/octomind": {
+   "count": 659,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "NVIDIA-NeMo/Guardrails": {
    "count": 7615,
@@ -365,9 +577,17 @@
    "count": 11531,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "NarraFork/NarraFork": {
+   "count": 139,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Nasiko-Labs/nasiko": {
    "count": 11913,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "NetX-lab/Libra": {
+   "count": 310,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "NeuralNomadsAI/CodeNomad": {
    "count": 2684,
@@ -381,9 +601,29 @@
    "count": 267285,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "NygenAnalytics/CyteType": {
+   "count": 143,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "OSU-NLP-Group/TravelPlanner": {
+   "count": 576,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Obedience-Corp/festival": {
+   "count": 177,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "OleksandrChekhovskyi/hax": {
+   "count": 1023,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "OpenByteInc/QuantDinger": {
    "count": 14115,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "OpenGigantic/hachi": {
+   "count": 161,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "OpenPipe/ART": {
    "count": 10889,
@@ -405,6 +645,18 @@
    "count": 3557,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Owl-Listener/designpowers": {
+   "count": 265,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "PM-Shawn/Abu-Cowork": {
+   "count": 426,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Pal-AI-Lab/Cortico": {
+   "count": 386,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Panniantong/Agent-Reach": {
    "count": 116216,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -425,9 +677,17 @@
    "count": 6204,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Prescott-Data/jarviscore-framework": {
+   "count": 129,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "Prism-Shadow/penguin-harness": {
    "count": 3360,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Protocol-zero-0/evolution-kernel": {
+   "count": 132,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "PurpleDoubleD/locally-uncensored": {
    "count": 4817,
@@ -457,13 +717,25 @@
    "count": 1641,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "SAOS-3624/dsh-video-storyboard": {
+   "count": 619,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "SWE-agent/mini-swe-agent": {
    "count": 10212,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "SamuelZ12/research-sources": {
+   "count": 648,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "SciSharp/BotSharp": {
    "count": 3120,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "Scottcjn/bottube": {
+   "count": 359,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "SeemSeam/claude_codex_bridge": {
    "count": 3638,
@@ -485,13 +757,33 @@
    "count": 4921,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "Soodok/Deepseek-Harness-Local-Android": {
+   "count": 598,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Spaceswalker/SmallWhale": {
+   "count": 119,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "SyntheticAutonomicMind/CLIO": {
+   "count": 234,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "TEN-framework/ten-framework": {
    "count": 11250,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "TIGER-AI-Lab/WebsiteBench": {
+   "count": 862,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "TabularisDB/tabularis": {
    "count": 5579,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "TannerMidd/pi-pocket": {
+   "count": 921,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "TauricResearch/TradingAgents": {
    "count": 124232,
@@ -529,9 +821,33 @@
    "count": 31280,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "TencentCloud/octop-harness": {
+   "count": 180,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Th0rgal/orb": {
+   "count": 728,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ThinkFlowLab/agentdescent": {
+   "count": 219,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ThreatDefence/agentic-attack-detections": {
+   "count": 912,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "TngSHoO/agentcase-lab": {
+   "count": 399,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ToolJet/ToolJet": {
    "count": 41334,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "TubeLabHQ/youtube-research-skills": {
+   "count": 407,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "Twigpine/openclaude": {
    "count": 34606,
@@ -561,6 +877,14 @@
    "count": 2852,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "XiaoConstantine/dspy-go": {
+   "count": 205,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "XieWxx/maxhub-api-skills": {
+   "count": 70,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "XinaTian/MROffice": {
    "count": 6111,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -573,6 +897,18 @@
    "count": 41133,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "ZHangZHengEric/Sage": {
+   "count": 1227,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ZJU-REAL/HugAgentOS": {
+   "count": 639,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "Zen4-bit/Proxima": {
+   "count": 1224,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ZhuLinsen/daily_stock_analysis": {
    "count": 75507,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -584,6 +920,10 @@
   "aaif-goose/goose": {
    "count": 57177,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "abacusai/abacusai-bot": {
+   "count": 640,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "activepieces/activepieces": {
    "count": 25807,
@@ -600,6 +940,10 @@
   "adongwanai/AgentGuide": {
    "count": 12391,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "aeonfun/aeon": {
+   "count": 800,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "affaan-m/ECC": {
    "count": 313690,
@@ -621,6 +965,10 @@
    "count": 2131,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "agentforce314/clawcodex": {
+   "count": 928,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "agentgateway/agentgateway": {
    "count": 6547,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -633,6 +981,18 @@
    "count": 1409,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "agentnativeinc/v2": {
+   "count": 591,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "agentpit-io/hunter-community": {
+   "count": 624,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "agents-universe/agents-universe": {
+   "count": 1052,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "agentscope-ai/QwenPaw": {
    "count": 38345,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -640,6 +1000,10 @@
   "agentscope-ai/agentscope": {
    "count": 36936,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "agentscope-ai/agentscope-go": {
+   "count": 86,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "agentscope-ai/agentscope-java": {
    "count": 6527,
@@ -649,6 +1013,10 @@
    "count": 43345,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "agnt-gg/agnt": {
+   "count": 595,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ai-job-search-dev/ai-job-search": {
    "count": 74050,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -657,6 +1025,10 @@
    "count": 22075,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "ai-timon/timon": {
+   "count": 836,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "aipoch/open-science": {
    "count": 5601,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -664,6 +1036,10 @@
   "airbytehq/airbyte": {
    "count": 22464,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "alexeyw/lot-map": {
+   "count": 1222,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "algorithmicsuperintelligence/openevolve": {
    "count": 7902,
@@ -693,6 +1069,10 @@
    "count": 1439,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "andrew-babo/muse4ai": {
+   "count": 711,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "androoAGI/starnet": {
    "count": 1982,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -708,6 +1088,10 @@
   "aoci-spec/aoci-code": {
    "count": 3144,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "apache/casbin-gateway": {
+   "count": 653,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "apache/doris": {
    "count": 16279,
@@ -725,17 +1109,49 @@
    "count": 18389,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "arcships/rutis": {
+   "count": 192,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "areal-project/AReaL": {
    "count": 5943,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "arxhr007/lxask": {
+   "count": 262,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "ashishpatel26/500-AI-Agents-Projects": {
    "count": 40905,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "asklokesh/loki-mode": {
+   "count": 1128,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "assafkip/kipi-system": {
+   "count": 137,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "astrio-labs/forall": {
+   "count": 492,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "atuinsh/atuin": {
    "count": 32748,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "auscaster/frantic-board": {
+   "count": 1243,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "autohandai/code-cli": {
+   "count": 219,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "automagik-si/genie": {
+   "count": 353,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "autonomous-ai/openharness": {
    "count": 1554,
@@ -745,6 +1161,10 @@
    "count": 6123,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "aws-samples/sample-autonomous-cloud-coding-agents": {
+   "count": 218,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "awslabs/agentcore-samples": {
    "count": 3563,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -753,6 +1173,10 @@
    "count": 63153,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "ayuayue/PiDeck": {
+   "count": 1255,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "beclab/Olares": {
    "count": 5397,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -760,6 +1184,30 @@
   "beenuar/AiSOC": {
    "count": 8662,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "bennyjo/phil": {
+   "count": 259,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "berkantay/gpucanvas": {
+   "count": 568,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "bigfish1913/pi-rust": {
+   "count": 332,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "blotato/contentskills": {
+   "count": 355,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "boringmarketer/boring-marketing-skills": {
+   "count": 927,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "brainintelli/BioSignal-Guided-LLM-Reinforcement-Learning": {
+   "count": 360,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "browser-use/browser-harness": {
    "count": 19311,
@@ -780,6 +1228,10 @@
   "brycewang-stanford/Auto-Empirical-Research-Skills": {
    "count": 5357,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "brycewang-stanford/Free-Research-Crew": {
+   "count": 273,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "bubbuild/bub": {
    "count": 1708,
@@ -805,6 +1257,10 @@
    "count": 14991,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "cayu-dev/cayu": {
+   "count": 730,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "ccch1mneyyy/dsh-Go": {
    "count": 35254,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -816,6 +1272,10 @@
   "ccfos/nightingale": {
    "count": 13527,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "chainloop-dev/chainloop": {
+   "count": 621,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "chaitin/MonkeyCode": {
    "count": 5407,
@@ -829,13 +1289,37 @@
    "count": 91490,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "chipfighter/context-attachment-manager": {
+   "count": 838,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "chriswritescode-dev/opencode-manager": {
+   "count": 1115,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "chroma-core/chroma": {
    "count": 29809,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "chu0119/Pojun": {
+   "count": 622,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "citizenhicks/mobius": {
+   "count": 626,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "citrolabs/ego-lite": {
    "count": 25180,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "clacky-ai/openclacky": {
+   "count": 1211,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "clawboo/clawboo": {
+   "count": 173,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "clidey/whodb": {
    "count": 5074,
@@ -853,6 +1337,10 @@
    "count": 6197,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "cloveric/tarobird": {
+   "count": 332,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "cobusgreyling/loop-engineering": {
    "count": 11857,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -860,6 +1348,10 @@
   "cocoindex-io/cocoindex-code": {
    "count": 3003,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "coddy-project/coddy-agent": {
+   "count": 215,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "code-yeongyu/oh-my-openagent": {
    "count": 71230,
@@ -869,9 +1361,17 @@
    "count": 1675,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "codepawl/creator-generalist": {
+   "count": 388,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "codewhale-hq/Codewhale": {
    "count": 41221,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "cognizant-ai-lab/neuro-san-studio": {
+   "count": 1206,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "colbymchenry/codegraph": {
    "count": 79269,
@@ -889,6 +1389,14 @@
    "count": 8983,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "copperheadhq/copperhead": {
+   "count": 727,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "cordum-io/cordum": {
+   "count": 500,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "coreyhaines31/marketingskills": {
    "count": 63614,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -896,6 +1404,10 @@
   "corsairdev/corsair": {
    "count": 15605,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "cortexkit/aft": {
+   "count": 350,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "cortexkit/magic-context": {
    "count": 2573,
@@ -921,6 +1433,10 @@
    "count": 21322,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "cuga-project/cuga-agent": {
+   "count": 1202,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "dapr/dapr": {
    "count": 26228,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -928,6 +1444,10 @@
   "dataelement/bisheng": {
    "count": 12465,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "datamllab/HarborRL": {
+   "count": 373,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "davila7/claude-code-templates": {
    "count": 34539,
@@ -944,6 +1464,18 @@
   "deepset-ai/haystack": {
    "count": 27139,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "desplega-ai/agent-swarm": {
+   "count": 1145,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "devvmhq/devvm": {
+   "count": 840,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "diego3g/craft": {
+   "count": 538,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "dmtrKovalenko/fff": {
    "count": 11294,
@@ -965,13 +1497,37 @@
    "count": 3251,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "dragon1086/prism-insight": {
+   "count": 817,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "dragonked2/alphacode": {
+   "count": 709,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "dramaclaw/dramaclaw": {
    "count": 7265,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "drawthingsai/local-code-community": {
+   "count": 182,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "dream-num/univer": {
    "count": 32246,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "drost-ai/tinker-ai-skill": {
+   "count": 339,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "dstrml/wu": {
+   "count": 864,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "duyunzhoudyz/dyz-med-paper-skills": {
+   "count": 496,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "e2b-dev/E2B": {
    "count": 15079,
@@ -1013,6 +1569,10 @@
    "count": 3901,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "erkamyaman/safe-anything": {
+   "count": 932,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "erkamyaman/unslop-anything": {
    "count": 1301,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1024,6 +1584,10 @@
   "evalstate/fast-agent": {
    "count": 3983,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "expectedparrot/edsl": {
+   "count": 523,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "expo/exact": {
    "count": 5415,
@@ -1041,6 +1605,10 @@
    "count": 32697,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "fendouai/ViralForge": {
+   "count": 563,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "fetchai/innovation-lab-examples": {
    "count": 1559,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1056,6 +1624,10 @@
   "flyteorg/flyte": {
    "count": 7804,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "framerslab/agentos": {
+   "count": 692,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "frankbria/ralph-claude-code": {
    "count": 9739,
@@ -1113,9 +1685,17 @@
    "count": 48018,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "gokayfem/image-to-sculpt": {
+   "count": 364,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "google-deepmind/concordia": {
    "count": 1945,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "google-deepmind/robotics-antigravity-plugin": {
+   "count": 470,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "google-gemini/gemini-cli": {
    "count": 109448,
@@ -1161,6 +1741,10 @@
    "count": 1384,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "grisuno/LazyOwn": {
+   "count": 302,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "guohuiyuan/go-music-dl": {
    "count": 6957,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1168,6 +1752,10 @@
   "h4ckf0r0day/obscura": {
    "count": 38377,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "hanruihua/ir-sim": {
+   "count": 1243,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "happier-dev/happier": {
    "count": 2331,
@@ -1181,6 +1769,14 @@
    "count": 81210,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "helixml/helix": {
+   "count": 834,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "hex/claude-council": {
+   "count": 970,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "heygen-com/hyperframes": {
    "count": 93379,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1192,6 +1788,14 @@
   "hhyqhh/inno-agent": {
    "count": 1635,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "holistics/anfra": {
+   "count": 136,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "hridaya423/phonedriver": {
+   "count": 450,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "hugohe3/ppt-master": {
    "count": 81452,
@@ -1212,6 +1816,14 @@
   "hypit-ai/hypit": {
    "count": 31953,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "iAmCorey/kooky": {
+   "count": 656,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "iOfficeAI/OfficeCLI": {
+   "count": 33700,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "icip-cas/PPTAgent": {
    "count": 5288,
@@ -1237,6 +1849,10 @@
    "count": 22184,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "inclusionAI/AWorld": {
+   "count": 1251,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "inferstep/ATLAS": {
    "count": 2110,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1253,13 +1869,45 @@
    "count": 1505,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "irraz/vulnerator-ai": {
+   "count": 307,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "j3ssie/osmedeus": {
    "count": 6678,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "jackson-cmd/risk-aware-trading-agents": {
+   "count": 512,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "jackson-cmd/zeus-options-terminal": {
+   "count": 401,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "jackulau/coding.sh": {
+   "count": 315,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "janus-sh/Janus": {
    "count": 6557,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "jaylfc/taOS": {
+   "count": 616,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "jigjoy-ai/mozaik-network": {
+   "count": 206,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "jin-bo/agentao": {
+   "count": 316,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "jmfederico/pi-web": {
+   "count": 970,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "jnMetaCode/agency-agents-zh": {
    "count": 22440,
@@ -1272,6 +1920,10 @@
   "jo-inc/camofox-browser": {
    "count": 12568,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "johannesjo/parallel-code": {
+   "count": 1110,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "jundizhou/easy-stock": {
    "count": 2105,
@@ -1289,6 +1941,10 @@
    "count": 11069,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "keli-wen/agy-staff": {
+   "count": 944,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "kenryu42/cc-safety-net": {
    "count": 2130,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1301,13 +1957,29 @@
    "count": 30406,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "khushitheonexai-cloud/events-tracker": {
+   "count": 209,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "kimtth/azure-openai-llm-notes": {
+   "count": 423,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "kirodotdev/KiroCrew": {
    "count": 5154,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "kitfunso/hippo-memory": {
+   "count": 796,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "kortix-ai/CompanyOS": {
    "count": 20832,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "kstevica/captain-claw": {
+   "count": 202,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "kubai087/kubai-icons": {
    "count": 1545,
@@ -1332,6 +2004,10 @@
   "lakesoul-io/LakeSoul": {
    "count": 3264,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "lambda-symbolics/autolith": {
+   "count": 726,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "langchain-ai/langchain": {
    "count": 150204,
@@ -1377,6 +2053,18 @@
    "count": 24734,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "liiiiiiiiil/coding-agent-from-scratch": {
+   "count": 106,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ling-stack-org/ling-stack": {
+   "count": 985,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "linora-u/AgentLoom": {
+   "count": 168,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "lioensky/VCPToolBox": {
    "count": 2465,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1389,9 +2077,25 @@
    "count": 22538,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "lizhenjie137/intelligent-organization": {
+   "count": 597,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "llopresto87/Cypress": {
+   "count": 132,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "lobehub/lobehub": {
    "count": 86295,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "localixai/localix-cli": {
+   "count": 370,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "lofcz/LLMTornado": {
+   "count": 656,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "loopx-project/loopx": {
    "count": 6781,
@@ -1405,9 +2109,37 @@
    "count": 10837,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "mansuraahmaf-rgb/telegram-tech-news-autopilot": {
+   "count": 211,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "marcuspat/turbo-flow": {
+   "count": 185,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "mario-andreschak/FLUJO": {
+   "count": 677,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "markus-global/markus": {
+   "count": 222,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "martian56/redcell": {
+   "count": 489,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "mastra-ai/mastra": {
    "count": 29925,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "mateaix/mateclaw": {
+   "count": 1218,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "matheusmongarde/garimpo": {
+   "count": 338,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "matt1398/claude-devtools": {
    "count": 4057,
@@ -1437,6 +2169,18 @@
    "count": 5054,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "microsoft/ArgusAgent": {
+   "count": 152,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "microsoft/Hybrid-Computer-Use": {
+   "count": 76,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "microsoft/Sico": {
+   "count": 284,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "microsoft/TokenEconomizer": {
    "count": 8277,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1461,13 +2205,25 @@
    "count": 39900,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "miuuyy/Octopus-SI-OS": {
+   "count": 951,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "mlflow/mlflow": {
    "count": 29037,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "mnemon-dev/mnemon": {
+   "count": 754,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "mobile-next/mobile-mcp": {
    "count": 11010,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "mocasus/unprompted": {
+   "count": 464,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "modelflare-ai/AnyModelBot": {
    "count": 5320,
@@ -1485,6 +2241,14 @@
    "count": 2427,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "mrhlaingbwardev/agentic-hacking-skills": {
+   "count": 330,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "mrinalwadhwa/fluent": {
+   "count": 140,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "msoedov/agentic_security": {
    "count": 2059,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1492,6 +2256,10 @@
   "mudler/LocalAI": {
    "count": 50631,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "muhammadalicusit56-glitch/otto-cognitive-nudge": {
+   "count": 142,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "multica-ai/multica": {
    "count": 58511,
@@ -1520,6 +2288,18 @@
   "nanocoai/nanoclaw": {
    "count": 31193,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "narumiruna/pi-extensions": {
+   "count": 818,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "nekyialabs/resonant": {
+   "count": 66,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "neopen/story-shot-agent": {
+   "count": 249,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "nesquena/hermes-webui": {
    "count": 19679,
@@ -1557,6 +2337,10 @@
    "count": 25069,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "node9-ai/node9-proxy": {
+   "count": 226,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "nrslib/takt": {
    "count": 1486,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1589,9 +2373,21 @@
    "count": 1304,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "op7418/guizang-game-skill": {
+   "count": 539,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "open-mercato/cezar": {
+   "count": 1186,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "open-multi-agent/open-multi-agent": {
    "count": 7088,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "open-rollout/tokin": {
+   "count": 163,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "open-webui/open-terminal": {
    "count": 3679,
@@ -1605,6 +2401,10 @@
    "count": 30953,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "openbin-ai/binny": {
+   "count": 260,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "openbq-org/OpenBB": {
    "count": 75947,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1612,6 +2412,10 @@
   "openchamber/openchamber": {
    "count": 13425,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "opencrabs/opencrabs": {
+   "count": 1035,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "opendatalab/MinerU": {
    "count": 84555,
@@ -1629,6 +2433,26 @@
    "count": 18036,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "opensec-git/Pi-Bolt": {
+   "count": 884,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "orbi-build/orbi": {
+   "count": 263,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "oriliz/agent-crop": {
+   "count": 336,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "orwa-mahmoud/nightshift": {
+   "count": 558,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "oss-invisible/playwright_mcp": {
+   "count": 690,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "oumi-ai/oumi": {
    "count": 9440,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1641,6 +2465,10 @@
    "count": 25907,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "patriceckhart/zot": {
+   "count": 373,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "pbakaus/impeccable": {
    "count": 119608,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1648,6 +2476,10 @@
   "pestphp/pest": {
    "count": 11795,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "phil65/agentpool": {
+   "count": 203,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "pierridotite/mobile-agent-testers": {
    "count": 2940,
@@ -1661,9 +2493,17 @@
    "count": 85053,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "plingjs/pling": {
+   "count": 126,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "potpie-ai/potpie": {
    "count": 5806,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "pqpo/pragma": {
+   "count": 234,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "presenton/presenton": {
    "count": 12101,
@@ -1673,13 +2513,57 @@
    "count": 1498,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "promptise-com/Foundry": {
+   "count": 897,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "pullboard-dev/pullboard": {
+   "count": 854,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "pulseaiclub/phi": {
+   "count": 1014,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "puremachinery/carapace": {
+   "count": 50,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "pydantic/pydantic-ai": {
    "count": 21475,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "qiz029/dscode": {
+   "count": 1001,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "qntx/bot": {
+   "count": 572,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "qybaihe/mu": {
+   "count": 626,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "r2m-ai/scholar-loop": {
+   "count": 476,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ranxi2001/zero2Agent": {
+   "count": 1194,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "rapidaai/voice-ai": {
+   "count": 763,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "razzant/ouroboros": {
    "count": 1738,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "rcarmo/piclaw": {
+   "count": 923,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "rddmwmddr/android-ad-cleaner": {
    "count": 9157,
@@ -1688,6 +2572,18 @@
   "reason-machines/reason-network": {
    "count": 1842,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "ref-tools/ref-tools-mcp": {
+   "count": 1188,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "rekursiv-ai/sagent": {
+   "count": 84,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "relatedb/relate": {
+   "count": 565,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "rlaope/oh-my-hermes": {
    "count": 6235,
@@ -1713,9 +2609,21 @@
    "count": 18339,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "rudderlabs/devbox": {
+   "count": 344,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "run-llama/llama_index": {
    "count": 53086,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "runta-dev/errand": {
+   "count": 146,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ruvnet/metaharness": {
+   "count": 767,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "ruvnet/ruflo": {
    "count": 82704,
@@ -1741,13 +2649,33 @@
    "count": 3284,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "saya-ch/dsh-mobile": {
+   "count": 1027,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "screenpipe/screenpipe": {
    "count": 22610,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "secfoo-com/secfoo": {
+   "count": 1082,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "shanraisshan/claude-code-best-practice": {
    "count": 69551,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "sheawinkler/ContextLattice": {
+   "count": 156,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "shibing624/agentica": {
+   "count": 368,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "shouzhuoshouzhuo/FloatTrip": {
+   "count": 84,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "shy3130/tick-stock-panel": {
    "count": 8496,
@@ -1773,9 +2701,17 @@
    "count": 47478,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "sky-valley/pi": {
+   "count": 94,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "slopus/happy": {
    "count": 24916,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "smartcomputer-ai/lightspeed": {
+   "count": 280,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "spacering-net/codeg": {
    "count": 4775,
@@ -1793,6 +2729,14 @@
    "count": 9322,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "strands-agents/samples": {
+   "count": 951,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "streamcoreai/streamcore-server": {
+   "count": 250,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "streamlit/streamlit": {
    "count": 46572,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1809,6 +2753,10 @@
    "count": 3003,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "synapseorch-ai/synapse-ai": {
+   "count": 342,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "synthetic-sciences/openscience": {
    "count": 4457,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1816,6 +2764,18 @@
   "tambo-ai/tambo": {
    "count": 11220,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "tara-vision/taracode": {
+   "count": 51,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "tarqmamdouh/agent-theater": {
+   "count": 316,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "tastyeffectco/sandboxd": {
+   "count": 1006,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "teableio/teable": {
    "count": 22039,
@@ -1837,9 +2797,21 @@
    "count": 15659,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "tigicion/dao-code": {
+   "count": 788,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "tinyhumansai/openhuman": {
    "count": 42962,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "tinyhumansai/tinyagents": {
+   "count": 138,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "tinystruct/tinystruct": {
+   "count": 366,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "topoteretes/cognee": {
    "count": 33755,
@@ -1881,6 +2853,18 @@
    "count": 12674,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "tykimos/agent-native-agent": {
+   "count": 157,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "uclanlp/OpenVLHarness": {
+   "count": 741,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "ucsandman/DashClaw": {
+   "count": 318,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "unclecode/crawl4ai": {
    "count": 88192,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1889,9 +2873,21 @@
    "count": 65705,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "useLexora/Lexora": {
+   "count": 820,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "useagenthq/useagent": {
+   "count": 374,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "usestrix/strix": {
    "count": 78437,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "vaibhav-space/my-ai-coding-workflow": {
+   "count": 351,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "vastsa/PI-Desktop": {
    "count": 8362,
@@ -1925,6 +2921,10 @@
    "count": 43068,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "vostride/agent-qa": {
+   "count": 829,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "voyager-so/vork": {
    "count": 1807,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1932,6 +2932,22 @@
   "vstorm-co/full-stack-ai-agent-template": {
    "count": 2013,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "vstorm-co/pydantic-deepagents": {
+   "count": 1129,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "w01fb0ss/PiBot": {
+   "count": 763,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "w8123/EnterpriseAgentFramework": {
+   "count": 1082,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "wangrongding/SuperHive": {
+   "count": 842,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "wangzan101/Mika": {
    "count": 10431,
@@ -1949,6 +2965,14 @@
    "count": 18783,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "wiseria-ai-labs/pie-ai-agent": {
+   "count": 98,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "wq19901103wq/wechat-mac-rpa": {
+   "count": 162,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "wshobson/agents": {
    "count": 43088,
    "at": "2026-12-01T00:44:28.711078+00:00"
@@ -1964,6 +2988,30 @@
   "xerrors/Yuxi": {
    "count": 7761,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "xianyu-sheng/Xenon": {
+   "count": 55,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "xichan96/dinotty": {
+   "count": 740,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "xieguigang/sciBASIC": {
+   "count": 80,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "xuiltul/animaworks": {
+   "count": 267,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "yangheng95/opencorvus": {
+   "count": 309,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
+  "yantrikos/yantrikdb-hermes-plugin": {
+   "count": 98,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "yetone/magpie": {
    "count": 43749,
@@ -1981,9 +3029,17 @@
    "count": 1932,
    "at": "2026-12-01T00:44:28.711078+00:00"
   },
+  "ysunyang4/Nexus": {
+   "count": 522,
+   "at": "2026-12-01T01:17:40.875388+00:00"
+  },
   "zebbern/claude-code-guide": {
    "count": 4722,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "zeenie-ai/OpenCompany": {
+   "count": 1120,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "zenstory-ai/oh-story-claudecode": {
    "count": 9029,
@@ -1996,6 +3052,10 @@
   "zhayujie/CowAgent": {
    "count": 48151,
    "at": "2026-12-01T00:44:28.711078+00:00"
+  },
+  "zhixuli0406/DuDuClaw": {
+   "count": 52,
+   "at": "2026-12-01T01:17:40.875388+00:00"
   },
   "zhouxiaoka/autoclip": {
    "count": 19434,
