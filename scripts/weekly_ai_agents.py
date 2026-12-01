@@ -53,7 +53,7 @@ STAR_MEDIA_TYPE = "application/vnd.github.star+json"  # 스타 목록에 누른 
 REST_STAR_LIMIT = 40_000        # REST API 는 스타 목록을 400쪽(4만 개)까지만 넘겨 볼 수 있습니다
 MAX_STAR_PAGES = 30             # 저장소당 최근 스타 3,000개(30쪽)까지 정확히 세고, 넘으면 비율로 추정
 RANK_BUFFER = 15                # 소유자 제한·README 확인으로 빠질 수 있어 상위 15위까지는 정확히 셉니다
-DEFAULT_MAX_CANDIDATES = 500    # 주간 스타를 셀 후보 저장소 상한(누적 스타 순)
+DEFAULT_MAX_STAR_LOOKUPS = 500  # 지난 기록이 없어 스타 목록을 직접 읽을 저장소 수 상한(개인 토큰으로 로컬 실행할 때)
 SNAPSHOT_FILE = ROOT / "data" / "star-snapshot.json"   # 지난 실행의 누적 스타 기록(다음 주 비교 기준)
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -120,7 +120,11 @@ class DigestError(RuntimeError):
 
 
 class GitHubAPIError(RuntimeError):
-    """GitHub API 호출 실패."""
+    """GitHub API 호출 실패. status 는 HTTP 상태 코드(연결 실패 등은 None)."""
+
+    def __init__(self, message: str, status: Optional[int] = None):
+        super().__init__(message)
+        self.status = status
 
 
 # ── 설정 ─────────────────────────────────────────────────────────────────
@@ -181,7 +185,7 @@ class Config:
     exclude_keywords: tuple[str, ...] = ()
     dry_run: bool = False
     output_dir: Path = ROOT / "reports"
-    max_candidates: int = DEFAULT_MAX_CANDIDATES
+    max_star_lookups: int = DEFAULT_MAX_STAR_LOOKUPS
     snapshot_path: Path = SNAPSHOT_FILE
 
     @classmethod
@@ -205,7 +209,7 @@ class Config:
             exclude_keywords=tuple(k.strip().lower() for k in env_str("EXCLUDE_KEYWORDS").split(",") if k.strip()),
             dry_run=dry_run or env_bool("DRY_RUN", False),
             output_dir=Path(output_dir) if output_dir else ROOT / env_str("REPORT_DIR", "reports"),
-            max_candidates=env_int("MAX_CANDIDATES", DEFAULT_MAX_CANDIDATES),
+            max_star_lookups=env_int("MAX_STAR_LOOKUPS", DEFAULT_MAX_STAR_LOOKUPS),
         )
 
     def check(self) -> None:
@@ -266,7 +270,7 @@ def github_get(path: str, params: Optional[dict] = None, token: str = "", *,
                 time.sleep(wait)
                 continue
             detail = exc.read(300).decode("utf-8", errors="replace")
-            raise GitHubAPIError(f"GitHub API 오류 {exc.code}: {path} — {detail}") from exc
+            raise GitHubAPIError(f"GitHub API 오류 {exc.code}: {path} — {detail}", status=exc.code) from exc
         except (URLError, TimeoutError) as exc:
             if attempt < retries:
                 time.sleep(5.0 * (attempt + 1))
@@ -378,7 +382,11 @@ def exclusion_reason(repo: dict, cfg: Config) -> Optional[str]:
 
 
 def filter_candidates(repos: list[dict], cfg: Config) -> list[dict]:
-    """AI 에이전트가 아닌 저장소를 거르고, 누적 스타 순으로 최대 cfg.max_candidates 개만 남깁니다."""
+    """AI 에이전트가 아닌 저장소를 거르고 누적 스타 순으로 정렬합니다.
+
+    후보 수는 줄이지 않습니다. 이번 주 신규 저장소와 지난 기록 비교는 API 호출 없이 셀 수 있고,
+    모든 후보의 누적 스타를 기록해 두어야 다음 실행에서 비교할 수 있기 때문입니다.
+    """
     reasons: Counter = Counter()
     eligible = []
     for repo in repos:
@@ -390,22 +398,24 @@ def filter_candidates(repos: list[dict], cfg: Config) -> list[dict]:
     if reasons:
         log("  제외: " + ", ".join(f"{reason} {count}곳" for reason, count in reasons.most_common()))
     eligible.sort(key=lambda r: int(r.get("stargazers_count") or 0), reverse=True)
-    if len(eligible) > cfg.max_candidates:
-        log(f"  후보 {len(eligible)}곳 중 누적 스타 상위 {cfg.max_candidates}곳만 주간 스타를 셉니다")
-    return eligible[:cfg.max_candidates]
+    return eligible
 
 
 # ── 주간 스타 집계(지난 실행 기록 + REST 스타 목록) ──────────────────────
 SNAPSHOT_MIN_AGE = timedelta(hours=12)   # 이보다 최근 기록은 비교 구간이 너무 짧습니다
 SNAPSHOT_MAX_AGE = timedelta(days=14)    # 이보다 오래된 기록은 비교에 쓰지 않습니다
 SNAPSHOT_KEEP = timedelta(days=30)       # 이번에 후보에서 빠진 저장소의 기록도 30일까지 보관합니다
+SNAPSHOT_REFRESH_AGE = timedelta(days=6)  # 이보다 최근 기록은 덮어쓰지 않습니다(수동 재실행이 비교 기준을 앞당기지 않도록)
+MISSING_METHODS = ("too_big", "no_access", "budget")  # 지난 기록이 없어 이번 주 스타를 셀 수 없었던 경우
 
 
 @dataclass
 class StarCount:
     weekly: int = 0             # 집계 기간에 새로 받은 스타 수
     total: int = 0              # 현재 누적 스타 수
-    method: str = ""            # new · snapshot(지난 기록 비교) · stargazers(최근 스타 목록) · too_big · no_token
+    # new · snapshot(지난 기록 비교) · stargazers(최근 스타 목록)
+    # 셀 수 없음: too_big(4만 개 초과) · no_access(스타 목록 권한 없음) · budget(조회 상한) · no_token
+    method: str = ""
     estimated: bool = False     # 비율로 환산·추정한 값인지
     found: bool = True          # 집계에 성공했는지
 
@@ -420,15 +430,30 @@ def load_snapshot(path: Path) -> dict[str, tuple[int, datetime]]:
         return {}
 
 
-def save_snapshot(path: Path, previous: dict[str, tuple[int, datetime]], now: datetime,
-                  current: dict[str, int]) -> None:
-    """이번 실행의 누적 스타로 기록을 갱신합니다(다음 실행의 비교 기준, 워크플로가 data/ 를 커밋)."""
+def merge_snapshot(previous: dict[str, tuple[int, datetime]], now: datetime,
+                   current: dict[str, int]) -> dict[str, tuple[int, datetime]]:
+    """이번 실행의 누적 스타를 기록에 합칩니다.
+
+    6일 이상 된 기록만 새 값으로 바꾸고, 그보다 최근 기록은 그대로 둡니다. 그래야 주중에 수동으로 다시 실행해도
+    다음 정기 실행이 약 7일 전 기록과 비교할 수 있습니다. 30일 넘게 후보에 없던 저장소의 기록은 지웁니다.
+    """
     merged = {name: entry for name, entry in previous.items() if now - entry[1] <= SNAPSHOT_KEEP}
-    merged.update({name: (count, now) for name, count in current.items()})
+    for name, count in current.items():
+        entry = merged.get(name)
+        if entry is None or now - entry[1] >= SNAPSHOT_REFRESH_AGE:
+            merged[name] = (count, now)
+    return merged
+
+
+def save_snapshot(path: Path, previous: dict[str, tuple[int, datetime]], now: datetime,
+                  current: dict[str, int]) -> dict[str, tuple[int, datetime]]:
+    """기록을 갱신해 저장하고(다음 실행의 비교 기준, 워크플로가 data/ 를 커밋) 저장한 내용을 돌려줍니다."""
+    merged = merge_snapshot(previous, now, current)
     payload = {"version": 2, "stars": {name: {"count": count, "at": at.astimezone(timezone.utc).isoformat()}
                                        for name, (count, at) in sorted(merged.items())}}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return merged
 
 
 def count_recent_stars(full_name: str, total: int, since: datetime, now: datetime, token: str = "",
@@ -461,12 +486,15 @@ def count_recent_stars(full_name: str, total: int, since: datetime, now: datetim
 
 def count_weekly_stars(repos: list[dict], since: datetime, now: datetime, token: str = "",
                        snapshot: Optional[dict[str, tuple[int, datetime]]] = None,
-                       fetch: Callable = github_get, keep: int = RANK_BUFFER) -> dict[str, StarCount]:
+                       fetch: Callable = github_get, keep: int = RANK_BUFFER,
+                       max_lookups: int = DEFAULT_MAX_STAR_LOOKUPS) -> dict[str, StarCount]:
     """후보마다 지난 7일 동안 받은 스타 수를 구합니다.
 
     1) 기간 안에 새로 생긴 저장소: 누적 스타 = 주간 스타
     2) 지난 실행 기록(12시간~14일 전)이 있는 저장소: 그동안 늘어난 누적 스타를 7일 기준으로 환산
-    3) 그 밖의 저장소: REST 스타 목록의 최근 쪽을 읽어 셉니다(토큰 필요, 누적 4만 개 이하만 가능).
+    3) 그 밖의 저장소: REST 스타 목록의 최근 쪽을 읽어 셉니다. 누적 4만 개 이하만 가능하고 최대 max_lookups 곳까지
+       읽습니다. 개인 토큰이 필요하며, GitHub Actions 의 기본 GITHUB_TOKEN 은 다른 저장소의 스타 목록을 읽을 수 없어
+       첫 401/403 응답에서 나머지 조회를 멈춥니다(해당 저장소는 다음 실행부터 2)로 셉니다).
     누적 스타 순으로 처리하면서, 누적 스타가 현재 상위 keep 위의 주간 스타보다 적은 저장소는 순위에 들 수 없으므로
     스타 목록을 읽지 않고 건너뜁니다.
     """
@@ -475,6 +503,7 @@ def count_weekly_stars(repos: list[dict], since: datetime, now: datetime, token:
     results: dict[str, StarCount] = {}
     top: list[int] = []  # 지금까지 구한 주간 스타 중 상위 keep 개(최소 힙)
     stats: Counter = Counter()
+    lookups, blocked = 0, False  # 스타 목록 조회 횟수, 권한 문제로 조회를 멈췄는지
     for repo in sorted(repos, key=lambda r: int(r.get("stargazers_count") or 0), reverse=True):
         name = repo["full_name"]
         total = int(repo.get("stargazers_count") or 0)
@@ -490,35 +519,50 @@ def count_weekly_stars(repos: list[dict], since: datetime, now: datetime, token:
         elif total <= (top[0] if len(top) >= keep else 0):
             stats["pruned"] += 1
             continue
-        elif total > REST_STAR_LIMIT or not token:
-            method = "too_big" if total > REST_STAR_LIMIT else "no_token"
-            stats[method] += 1
-            results[name] = StarCount(total=total, method=method, found=False)
-            continue
         else:
+            method = ("too_big" if total > REST_STAR_LIMIT else "no_token" if not token
+                      else "no_access" if blocked else "budget" if lookups >= max_lookups else "")
+            if method:
+                stats[method] += 1
+                results[name] = StarCount(total=total, method=method, found=False)
+                continue
+            lookups += 1
             try:
                 count = count_recent_stars(name, total, since, now, token, fetch)
             except GitHubAPIError as exc:
-                warn(f"스타 기록을 읽지 못해 건너뜁니다({name}): {exc}")
-                count = StarCount(total=total, method="stargazers", found=False)
+                if exc.status in (401, 403):
+                    blocked = True
+                    warn("이 토큰으로는 다른 저장소의 스타 목록을 읽을 수 없어 나머지 조회를 건너뜁니다. GitHub Actions 의 "
+                         "기본 GITHUB_TOKEN 이면 정상이며, 지난 실행 기록이 있는 저장소는 그대로 집계됩니다. "
+                         f"({exc})")
+                    count = StarCount(total=total, method="no_access", found=False)
+                else:
+                    warn(f"스타 기록을 읽지 못해 건너뜁니다({name}): {exc}")
+                    count = StarCount(total=total, method="stargazers", found=False)
         results[name] = count
         stats[count.method] += 1
         if count.found:
             heapq.heappush(top, count.weekly)
             if len(top) > keep:
                 heapq.heappop(top)
+    skipped = {"too_big": "기록 없이 4만 개 초과", "no_access": "스타 목록 권한 없음",
+               "budget": "조회 상한 초과", "no_token": "토큰이 없어 못 읽음"}
     log(f"  신규 저장소 {stats['new']}곳 · 지난 기록 비교 {stats['snapshot']}곳 · 최근 스타 목록 조회 "
-        f"{stats['stargazers']}곳 · 순위권 밖이라 생략 {stats['pruned']}곳 · 기록 없이 4만 개 초과 {stats['too_big']}곳"
-        + (f" · 토큰이 없어 못 읽음 {stats['no_token']}곳" if stats["no_token"] else ""))
+        f"{stats['stargazers']}곳 · 순위권 밖이라 생략 {stats['pruned']}곳"
+        + "".join(f" · {label} {stats[key]}곳" for key, label in skipped.items() if stats[key]))
     return results
 
 
-def build_caveat(counts: dict[str, StarCount]) -> str:
-    """이번 집계의 한계를 메일 머리말에 한 줄로 알립니다(없으면 빈 문자열)."""
+def build_caveat(counts: dict[str, StarCount], min_weekly: int = 0) -> str:
+    """이번 집계의 한계를 메일 머리말에 한 줄로 알립니다(없으면 빈 문자열).
+
+    지난 기록이 없어 빠진 저장소는 누적 스타가 min_weekly(보통 10위의 주간 스타)보다 많아
+    순위에 들 수도 있었던 곳만 셉니다.
+    """
     notes = []
-    too_big = sum(1 for count in counts.values() if count.method == "too_big")
-    if too_big:
-        notes.append(f"누적 스타가 4만 개를 넘는 저장소 {too_big}곳은 비교할 지난 실행 기록이 없어 이번 순위에서 "
+    missing = sum(1 for count in counts.values() if count.method in MISSING_METHODS and count.total > min_weekly)
+    if missing:
+        notes.append(f"비교할 지난 실행 기록이 없는 저장소 {missing}곳은 이번 주 스타를 셀 수 없어 이번 순위에서 "
                      "빠졌습니다(다음 실행부터 포함).")
     if any(count.method == "snapshot" and count.estimated for count in counts.values()):
         notes.append("지난 실행 기록이 정확히 7일 전 것이 아닌 저장소는 그동안 늘어난 스타를 7일 기준으로 환산했습니다"
@@ -1130,7 +1174,8 @@ def send_email(cfg: Config, subject: str, text_body: str, html_body: str) -> Non
 
 def run(cfg: Config, now: Optional[datetime] = None, fetch: Callable = github_get,
         sender: Callable = send_email, summarizer: Optional[ClaudeSummarizer] = None,
-        sleep: Callable[[float], None] = time.sleep) -> Path:
+        sleep: Callable[[float], None] = time.sleep) -> Optional[Path]:
+    """한 주 치 리포트를 만들어 보냅니다. 비교 기준만 저장하고 끝낸 경우(첫 실행)에는 None 을 돌려줍니다."""
     now = now or datetime.now(timezone.utc)
     since, until = now - timedelta(days=WINDOW_DAYS), now
     log(f"집계 기간: {fmt_kst(since)} ~ {fmt_kst(until)} (KST)")
@@ -1153,18 +1198,40 @@ def run(cfg: Config, now: Optional[datetime] = None, fetch: Callable = github_ge
         latest = max(at for _, at in previous.values())
         log(f"지난 실행 기록: {len(previous)}곳 (가장 최근 {fmt_kst(latest)})")
     else:
-        log("지난 실행 기록이 없습니다(첫 실행) — 신규 저장소와 최근 스타 목록으로 셉니다")
+        log("지난 실행 기록이 없습니다(첫 실행) — 이번 주 신규 저장소 위주로 셉니다")
     log(f"2) 후보 {len(candidates)}곳의 지난 7일 스타 집계")
-    counts = count_weekly_stars(candidates, since, now, cfg.github_token, previous, fetch)
-    if not cfg.dry_run:
+    counts = count_weekly_stars(candidates, since, now, cfg.github_token, previous, fetch,
+                                max_lookups=cfg.max_star_lookups)
+    current = {r["full_name"]: int(r.get("stargazers_count") or 0) for r in candidates}
+    if cfg.dry_run:
+        baseline = merge_snapshot(previous, now, current)
+    else:
         # 다음 실행의 비교 기준. 메일 발송이 실패해도 남도록 집계 직후 저장합니다(워크플로가 data/ 를 커밋).
-        save_snapshot(cfg.snapshot_path, previous, now,
-                      {r["full_name"]: int(r.get("stargazers_count") or 0) for r in candidates})
+        baseline = save_snapshot(cfg.snapshot_path, previous, now, current)
     ranked = rank_by_weekly_stars(candidates, counts)
-    caveat = build_caveat(counts)
     log("3) 주간 스타 순으로 TOP 10 선정·소개문 작성")
     entries = select_entries(ranked, cfg, since, lambda name: fetch_readme(name, cfg.github_token, fetch), summarizer)
+    if len(entries) < TOP_N and not any(count.method == "snapshot" for count in counts.values()):
+        # 첫 실행처럼 비교할 지난 기록이 없으면 10개를 채울 수 없습니다. 실패로 끝내지 않고 기준만 남깁니다.
+        notice = f"비교할 지난 실행 기록(12시간~14일 전)이 아직 없어 이번 주 스타를 {len(entries)}곳만 셀 수 있었습니다. "
+        if cfg.dry_run:
+            title = "비교할 지난 기록이 아직 없습니다"
+            notice += "[DRY RUN] 이번 실행의 기록은 저장하지 않았습니다. "
+            stored = [previous[name][1] for name in current
+                      if name in previous and now - previous[name][1] < SNAPSHOT_MIN_AGE]
+        else:
+            title = "스타 기록만 저장했습니다"
+            notice += "이번 실행에서는 다음 비교 기준이 될 스타 기록만 저장하고 메일은 보내지 않았습니다. "
+            stored = [baseline[name][1] for name in current]
+        if stored:
+            notice += f"{fmt_kst(min(stored) + SNAPSHOT_MIN_AGE)}(KST) 이후 실행부터 10개를 골라 메일을 보냅니다."
+        elif cfg.dry_run:
+            notice += "dry_run 없이 한 번 실행해 기록이 저장되면 12시간 뒤 실행부터 10개를 골라 메일을 보냅니다."
+        warn(notice)
+        write_step_summary(f"## {title}\n\n{notice}")
+        return None
     validate_entries(entries)
+    caveat = build_caveat(counts, min(entry.weekly_stars for entry in entries))
 
     note = intro_note(entries, cfg.anthropic_model)
     markdown = render_markdown(entries, since, until, now, note, caveat)
