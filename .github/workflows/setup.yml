@@ -1,0 +1,47 @@
+# 한 번만 쓰고 지우는 작업: 열쇠가 없을 때 나오는 안내문을 알아듣기 쉽게 고칩니다.
+name: Setup
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/setup.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          cat > /tmp/fix.py <<'PY'
+          from pathlib import Path
+
+          FIXES = {
+              "scripts/explain.py": [
+                  ("가 등록되지 않았어요. {secret_page()} 에서 등록하면 다음 메일부터 설명이 붙어요.",
+                   "가 아직 등록되지 않았어요. {secret_page()} 에서 등록해야 다음 메일에 쉬운 설명이 붙어요."),
+              ],
+              "scripts/digest.py": [
+                  ('missing = f"오늘은 {bare}개에 쉬운 설명을 붙이지 못해 원문 소개를 실었어요. " if bare else ""',
+                   'about = f"오늘은 {bare}개에 쉬운 설명을 붙이지 못해 원문 소개를 실었어요. " if bare else "오늘 설명은 미리 써 둔 것이에요. "'),
+                  ("notes.append(missing + writer.trouble)", "notes.append(about + writer.trouble)"),
+              ],
+              "tests/test_digest.py": [
+                  ('self.assertNotIn("붙이지 못해", md)', 'self.assertIn("오늘 설명은 미리 써 둔 것이에요.", md)'),
+              ],
+          }
+          for name, pairs in FIXES.items():
+              path = Path(name)
+              text = path.read_text(encoding="utf-8")
+              for old, new in pairs:
+                  assert text.count(old) == 1, (name, old, text.count(old))
+                  text = text.replace(old, new)
+              path.write_text(text, encoding="utf-8", newline="\n")
+          PY
+          python3 /tmp/fix.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "fix: say clearly what a missing key means for the next mail"
+          git pull -q --rebase && git push
