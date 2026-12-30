@@ -15,14 +15,17 @@ from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError, URLError
 
-from helpers import FakeBackend, answer, quiet, verdict
+from helpers import ALIKE, SAMPLE_HERO, FakeBackend, answer, quiet, with_hero
 
 import explain as ex
 from digest import Config
 
 TODAY = date(2026, 12, 2)
-SOURCE = {"name": "tool", "description": "Reads photos.", "readme": ""}
+SOURCE = {"name": "tool", "description": "Reads photos.", "readme": "", "hero": SAMPLE_HERO}
 SAMPLE = ex.SAMPLE
+MODELS = ex.Gemini.MODELS
+GOOD = [model for model, (_, most) in MODELS.items() if most]      # 잘 쓰지만 무료 한도가 적은 모델
+SPARE = [model for model in MODELS if model not in GOOD]
 
 
 # ── 설명 점검 규칙 ───────────────────────────────────────────────────────
@@ -54,11 +57,21 @@ class RuleTests(unittest.TestCase):
             "설치 명령어": answer(result="pip install tool 이라고 쓰면 끝나요."),
             "readme": answer(result="README에 자세히 나와요."),
             "긴 한 줄": answer(tagline="아주 " * 20 + "긴 소개"),
+            "조금 짧은 설명": answer(what=[part[:120] + "요." for part in SAMPLE["what"]]),
+            "다른 주인공": with_hero(answer(), "지훈"),
         }
         for label, broken in cases.items():
             with self.subTest(label):
                 self.assertTrue(ex.problems_in(broken, SOURCE))
                 self.assertEqual(ex.problems_in(broken, SOURCE, strict=False), [])
+
+    def test_an_example_copied_from_another_program_is_sent_back(self):
+        mine = answer(situation="동네에서 꽃집을 하는 하준 씨는 외상 장부를 손으로 적어요. 누가 얼마를 갚았는지 보려면 공책 세 권을 뒤져야 해요.")
+        with mock.patch.object(ex, "ALIKE", ALIKE):
+            self.assertEqual(ex.problems_in(mine, SOURCE), [])
+            for copied, others in ((answer(), []), (mine, [with_hero(mine, "민지")["situation"]])):   # 본보기를 베낀 것과 앞의 글을 베낀 것
+                self.assertRegex(" ".join(ex.problems_in(copied, SOURCE, others)), "다른 프로그램의 예제와 거의 같다")
+                self.assertEqual(ex.problems_in(copied, SOURCE, others, strict=False), [])
 
     def test_numbers_written_differently_are_the_same(self):
         told = answer(reasons=["2만 명이 쓰고 12만 번 내려받아서 인기인 것 같아요.", SAMPLE["reasons"][1]])
@@ -77,16 +90,16 @@ class RuleTests(unittest.TestCase):
 
 # ── AI 부르기 ────────────────────────────────────────────────────────────
 class FakeWeb:
-    """urlopen 대신 쓰는 가짜. 정해 둔 답이나 오류를 차례로 돌려줍니다."""
+    """urlopen 대신 쓰는 가짜. 정해 둔 답이나 오류를 차례로 돌려주고, 다 떨어지면 늘 답합니다. busy 에 든 모델은 언제나 붐빕니다."""
 
-    def __init__(self, *responses, seconds: float = 0):
+    def __init__(self, *responses, seconds: float = 0, busy=()):
         self.responses, self.requests, self.now = list(responses), [], 0.0
-        self.seconds = seconds      # 답 하나에 걸리는 시간
+        self.seconds, self.busy = seconds, busy      # 답 하나에 걸리는 시간, 언제나 503을 돌려주는 모델
 
     def open(self, request, timeout):
         self.requests.append(request)
         self.now += self.seconds
-        item = self.responses.pop(0)
+        item = http_error(503) if self.models()[-1] in self.busy else self.responses.pop(0) if self.responses else reply(1)
         if isinstance(item, Exception):
             raise item
         return io.BytesIO(json.dumps(item).encode())
@@ -110,11 +123,11 @@ def http_error(code: int, body: str = "{}") -> HTTPError:
 
 
 class GeminiTests(unittest.TestCase):
-    FIRST, SECOND = ex.Gemini.MODELS[:2]
+    FIRST, SECOND = GOOD[:2]
 
-    def ask(self, web: FakeWeb, gemini=None):
+    def ask(self, web: FakeWeb, gemini=None, **options):
         with quiet():
-            return (gemini or web.gemini()).ask("부탁", {"name": "도구"}, ex.WRITE_SCHEMA)
+            return (gemini or web.gemini()).ask("부탁", {"name": "도구"}, ex.WRITE_SCHEMA, **options)
 
     def test_request_shape_and_answer(self):
         web = FakeWeb(reply({"ok": 1}))
@@ -123,6 +136,7 @@ class GeminiTests(unittest.TestCase):
         self.assertEqual(web.requests[0].get_header("X-goog-api-key"), "test-key")
         self.assertNotIn("test-key", web.requests[0].full_url)
         self.assertEqual(body["generationConfig"]["responseJsonSchema"], ex.WRITE_SCHEMA)
+        self.assertEqual(body["generationConfig"]["thinkingConfig"], {"thinkingLevel": MODELS[self.FIRST][0]})
         self.assertEqual(json.loads(body["contents"][0]["parts"][0]["text"]), {"name": "도구"})
 
     def test_busy_model_rests_while_the_next_one_answers(self):
@@ -130,7 +144,6 @@ class GeminiTests(unittest.TestCase):
         gemini = web.gemini()
         self.assertEqual([self.ask(web, gemini)[1] for _ in range(2)], [self.SECOND] * 2)
         web.now += gemini.REST
-        web.responses = [reply(3)]
         self.assertEqual(self.ask(web, gemini)[1], self.FIRST)
 
     def test_remembers_how_often_and_how_long(self):
@@ -149,10 +162,35 @@ class GeminiTests(unittest.TestCase):
                 self.ask(web, gemini)
             self.assertEqual(web.now, total)
 
-    def test_waits_for_a_better_model_rather_than_using_the_smallest(self):
-        web = FakeWeb(http_error(503), http_error(503), http_error(503), reply(1))
+    def test_waits_for_a_good_model_rather_than_using_a_spare_one(self):
+        web = FakeWeb(*[http_error(503)] * len(GOOD))
         self.assertEqual(self.ask(web)[1], self.FIRST)
-        self.assertEqual((web.models(), web.now), ([*ex.Gemini.MODELS[:3], self.FIRST], ex.Gemini.REST))
+        self.assertEqual((web.models(), web.now), ([*GOOD, self.FIRST], ex.Gemini.REST))
+
+    def test_a_spare_model_answers_only_after_a_long_wait(self):
+        web = FakeWeb(busy=GOOD)
+        self.assertEqual(self.ask(web)[1], SPARE[0])
+        self.assertEqual(web.now, ex.Gemini.PATIENCE)
+
+    def test_a_busy_model_rests_longer_each_time(self):
+        gemini, waits = FakeWeb().gemini(), []
+        for _ in range(5):
+            with quiet():
+                gemini._rest(self.FIRST, "HTTP 503", 0)
+            waits.append(gemini.ready[self.FIRST])
+        self.assertEqual(waits, [60, 120, 240, 300, 300])
+
+    def test_a_small_quota_is_shared_with_the_other_mailers(self):
+        web = FakeWeb()
+        gemini = web.gemini()
+        turns = [model for model in GOOD for _ in range(MODELS[model][1])]
+        self.assertEqual([self.ask(web, gemini)[1] for _ in turns], turns)
+        before = web.now
+        self.assertEqual(self.ask(web, gemini)[1], SPARE[0])                  # 정해 둔 횟수를 다 쓰면 나머지 모델이 바로 쓰고
+        self.assertLessEqual(web.now - before, gemini.PAUSE)
+        self.assertEqual(self.ask(web, gemini, careful=True)[1], self.FIRST)  # 원문과 맞춰 보는 일은 그래도 잘 쓰는 모델이 합니다
+        levels = [json.loads(request.data)["generationConfig"]["thinkingConfig"]["thinkingLevel"] for request in web.requests]
+        self.assertEqual((levels[0], levels[-1]), ("low", "medium"))
 
     def test_model_with_no_daily_quota_left_is_dropped_but_a_minute_limit_only_rests(self):
         def limit(name, value):
@@ -172,20 +210,15 @@ class GeminiTests(unittest.TestCase):
         self.ask(web, gemini)
         self.assertNotIn(self.FIRST, gemini.ready)
 
-    def test_gives_up_when_every_model_keeps_failing(self):
-        web = FakeWeb(*[http_error(429) if i % 2 else URLError("timeout") for i in range(100)])
-        with self.assertRaises(ex.OutOfService) as ctx:
-            self.ask(web)
-        self.assertTrue(ctx.exception.retry)
-        self.assertEqual(len(web.requests), len(ex.Gemini.MODELS) * ex.Gemini.MAX_MISSES)
-
-    def test_stops_at_the_time_limit(self):
-        web = FakeWeb()
-        gemini = web.gemini()
-        web.now = gemini.TIME_LIMIT + 1
-        with self.assertRaises(ex.OutOfService) as ctx:
-            self.ask(web, gemini)
-        self.assertTrue(ctx.exception.retry)
+    def test_gives_up_at_the_time_limit(self):
+        for busy, seconds in ((MODELS, 0), ((), ex.Gemini.TIME_LIMIT + 1)):     # 모두 붐빌 때와 답이 너무 느릴 때
+            web = FakeWeb(busy=busy, seconds=seconds)
+            gemini = web.gemini()
+            with self.assertRaises(ex.OutOfService) as ctx:
+                for _ in range(2):
+                    self.ask(web, gemini)
+            self.assertTrue(ctx.exception.retry)
+            self.assertGreater(web.now, gemini.TIME_LIMIT)
 
     def test_rejected_key_is_not_retried(self):
         for error in (http_error(400, '{"reason": "API_KEY_INVALID"}'), http_error(403, "FREE_TIER_VERIFICATION_REQUIRED")):
@@ -270,48 +303,71 @@ class WriterTests(unittest.TestCase):
         with quiet():
             return writer.explain(name, "Reads photos.", "A long story about photos.")
 
+    def checked(self, *wrong: dict, caution: str = ""):
+        """예시 답을 쓰게 하고 원문과 맞춰 본 뒤 (writer, 설명)을 돌려줍니다. wrong 과 caution 은 맞춰 본 AI의 답입니다."""
+        verdict = {"programs": [{"name": "owner/tool", "wrong": list(wrong), "caution": caution}, {"name": "없는 이름", "wrong": [], "caution": "?"}]}
+        writer = self.writer(answer(), verdict, checks=True)
+        written = self.explain(writer)
+        with quiet():
+            writer.review()
+        return writer, written
+
     def test_same_day_reuses_the_saved_text_and_the_next_day_starts_over(self):
-        first = self.writer(checks=True)
-        written = self.explain(first)
-        self.assertEqual((written.tagline, written.writer), (SAMPLE["tagline"], "fake-model"))
+        first, written = self.checked()
+        self.assertEqual((written.tagline, written.writer, written.checked), (SAMPLE["tagline"], "fake-model", True))
         self.assertEqual([prompt for prompt, _ in first.backend.calls], [ex.WRITE, ex.CHECK])
-        again = self.writer()
+        again = self.writer(checks=True)
         self.assertEqual(self.explain(again), written)
+        again.review()
         self.assertEqual(again.backend.calls, [])
         self.assertEqual(self.writer(today=TODAY + timedelta(days=1)).saved, {})
 
-    def test_rule_violations_are_sent_back(self):
+    def test_a_warning_becomes_the_last_paragraph(self):
+        writer = self.writer(answer(), answer(caution=""))
+        self.assertEqual(self.explain(writer).what, [*SAMPLE["what"], SAMPLE["caution"]])
+        self.assertEqual(self.explain(writer, "owner/other").what, SAMPLE["what"])
+
+    def test_rule_violations_are_sent_back_with_the_draft(self):
         writer = self.writer(answer(reasons=[]))
         self.assertIsNotNone(self.explain(writer))
-        self.assertIn("reasons", writer.backend.calls[1][1]["problems"][0])
+        again = writer.backend.calls[1][1]
+        self.assertIn("reasons", again["problems"][0])
+        self.assertEqual((again["draft"]["tagline"], again["draft"]["reasons"]), (SAMPLE["tagline"], []))
         saved = json.loads(self.path.read_text(encoding="utf-8"))
-        self.assertRegex(" | ".join(saved["notes"]), r"^owner/tool 다시 씀: reasons[^|]+$")
+        self.assertRegex(" | ".join(saved["notes"]), r"^owner/tool 다시 씀\(fake-model\): reasons[^|]+$")
 
     def test_only_sentences_that_differ_from_the_readme_are_changed(self):
-        steps, first = SAMPLE["steps"], SAMPLE["situation"].split(". ")[0] + "."
-        writer = self.writer(answer(), verdict(
-            {"sentence": steps[1], "reason": "끌어다 놓기는 없다", "fixed": "프로그램을 켜고 사진을 골라요."},
-            {"sentence": first, "reason": "없어도 된다", "fixed": ""},
-            {"sentence": "본문에 없는 문장이에요.", "reason": "버려야 한다", "fixed": "들어가면 안 돼요."}), checks=True)
-        written = self.explain(writer)
-        self.assertEqual(written.steps, [steps[0], "프로그램을 켜고 사진을 골라요.", *steps[2:]])
-        self.assertEqual(written.situation, SAMPLE["situation"].removeprefix(first).strip())
-        self.assertEqual((written.what, written.result, written.reasons), (SAMPLE["what"], SAMPLE["result"], SAMPLE["reasons"]))
-        self.assertEqual((len(writer.backend.calls), len(writer.notes)), (2, 2))
+        first, second, *rest = SAMPLE["steps"]
+        better = "프로그램을 켜고 넣을 사진을 하나씩 골라요."
+        writer, written = self.checked(
+            {"sentence": second, "reason": "끌어다 놓기는 없다", "fixed": better},
+            {"sentence": "본문에 없는 문장이에요.", "reason": "버려야 한다", "fixed": "들어가면 안 돼요."},
+            {"sentence": SAMPLE["reasons"][0], "reason": "근거 없는 숫자로 고쳤다", "fixed": "사진을 500장씩 읽어서 인기인 것 같아요."})
+        self.assertEqual(written.steps, with_hero([first, better, *rest], written.hero))
+        self.assertEqual((written.tagline, written.result, written.reasons), (SAMPLE["tagline"], SAMPLE["result"], SAMPLE["reasons"]))
+        self.assertEqual([re.search("고침|고치지 않음", note)[0] for note in writer.notes], ["고침", "고치지 않음", "고치지 않음"])
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8"))["programs"]["owner/tool"]["steps"], written.steps)
 
     def test_a_missing_warning_is_added(self):
-        writer = self.writer(answer(), verdict(caution="다만 아직 시험 단계라 읽지 못하는 사진도 있어요."), checks=True)
-        self.assertEqual(self.explain(writer).what, [*SAMPLE["what"], "다만 아직 시험 단계라 읽지 못하는 사진도 있어요."])
-        self.assertEqual((len(writer.backend.calls), len(writer.notes)), (2, 1))
+        extra = "다만 아직 시험 단계라 읽지 못하는 사진도 있어요."
+        writer, written = self.checked(caution=extra)
+        self.assertEqual(written.what, [*SAMPLE["what"], SAMPLE["caution"], extra])
+        self.assertEqual(len(writer.notes), 1)
 
-    def test_a_correction_that_breaks_the_rules_is_written_again_and_checked_again(self):
-        writer = self.writer(answer(), verdict({"sentence": SAMPLE["reasons"][0], "reason": "근거 없음", "fixed": ""}),
-                             answer(), checks=True)
-        self.assertIsNotNone(self.explain(writer))
-        self.assertEqual([prompt == ex.CHECK for prompt, _ in writer.backend.calls], [False, True, False, True])
-        self.assertIn("reasons", writer.backend.calls[2][1]["problems"][0])
+    def test_texts_are_checked_in_batches_and_a_failed_batch_stays_as_written(self):
+        count = ex.BATCH + 2
+        writer = self.writer(*[answer() for _ in range(count)], ex.OutOfService("서버가 붐벼요.", retry=True), checks=True)
+        for i in range(count):
+            self.explain(writer, f"owner/tool-{i}")
+        with quiet():
+            writer.review()
+        batches = [data["programs"] for prompt, data in writer.backend.calls if prompt == ex.CHECK]
+        self.assertEqual([len(batch) for batch in batches], [ex.BATCH, 2])
+        self.assertNotIn(writer.saved["owner/tool-0"].situation, json.dumps(batches, ensure_ascii=False))    # 지어낸 사정은 묻지 않습니다
+        self.assertEqual([item.checked for item in writer.saved.values()], [False] * ex.BATCH + [True] * 2)
+        self.assertEqual((writer.trouble, len(writer.notes)), ("", 1))
 
-    def test_gives_up_on_one_program_after_four_bad_answers(self):
+    def test_gives_up_on_one_program_after_several_bad_answers(self):
         writer = self.writer(*[answer(reasons=[])] * ex.TRIES)
         self.assertIsNone(self.explain(writer))
         self.assertEqual((len(writer.backend.calls), writer.trouble), (ex.TRIES, ""))
@@ -325,23 +381,27 @@ class WriterTests(unittest.TestCase):
         self.assertIsNotNone(self.explain(writer, "owner/other"))
 
     def test_stops_calling_when_the_service_is_down(self):
-        writer = self.writer(ex.OutOfService("서버가 붐벼요.", retry=True))
+        writer = self.writer(ex.OutOfService("서버가 붐벼요.", retry=True), checks=True)
         self.assertIsNone(self.explain(writer))
         self.assertIsNone(self.explain(writer, "owner/other"))
+        writer.review()
         self.assertEqual((len(writer.backend.calls), writer.trouble, writer.retry), (1, "서버가 붐벼요.", True))
 
     def test_without_a_key_it_says_where_to_register(self):
         with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "someone/mailer"}):
             writer = ex.Writer(None, self.path, TODAY)
         self.assertIsNone(self.explain(writer))
+        writer.review()
         self.assertIn("https://github.com/someone/mailer/settings/secrets/actions/new", writer.trouble)
         self.assertFalse(writer.retry)
 
-    def test_earlier_examples_are_shown_to_avoid_the_same_hero(self):
+    def test_every_example_has_a_different_hero(self):
         writer = self.writer()
-        self.explain(writer, "a/one")
-        self.explain(writer, "b/two")
-        self.assertEqual(writer.backend.calls[1][1]["others"], [SAMPLE["situation"]])
+        heroes = [self.explain(writer, f"owner/tool-{i}").hero for i in range(10)]
+        self.assertEqual(len(set(heroes)), 10)
+        self.assertEqual([data["hero"] for _, data in writer.backend.calls], heroes)
+        self.assertIn(heroes[0], writer.saved["owner/tool-0"].situation)
+        self.assertNotIn(SAMPLE_HERO, ex.HEROES)
 
 
 if __name__ == "__main__":

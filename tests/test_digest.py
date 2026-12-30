@@ -54,7 +54,7 @@ def make_candidates(count: int) -> list[dg.Candidate]:
 
 def make_entry(rank: int, **overrides) -> dg.Entry:
     text = answer()
-    del text["harmful"]
+    del text["harmful"], text["caution"]
     fields = dict(rank=rank, name=f"tool-{rank}", full_name=f"owner{rank}/tool-{rank}",
                   url=f"https://github.com/owner{rank}/tool-{rank}", score=1000 - rank, meta=[f"별(★) {1000 - rank}개"],
                   original="A fast command line tool.", explanation=Explanation(**text, writer="fake-model"))

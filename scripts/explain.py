@@ -5,7 +5,7 @@ AI에게 주는 부탁글은 prompts 폴더에 있습니다. 말투나 분량을
 지어낸 내용을 막는 방법
 - AI에게는 저장소 설명과 README 만 근거로 줍니다. 이름, 링크, 별 수, 날짜는 AI가 아니라 digest.py 가 적습니다.
 - 근거에 없는 숫자가 나오거나 형식이 어긋나면 고쳐 쓰게 합니다.
-- 다 쓴 글을 README 와 한 번 더 맞춰 보게 합니다. 근거 없는 문장은 그 문장만 고치고, 빠뜨린 주의할 점은 덧붙입니다.
+- 다 쓴 글을 몇 개씩 묶어 README 와 한 번 더 맞춰 보게 합니다. 근거 없는 문장만 고치고, 빠뜨린 주의할 점은 덧붙입니다.
 """
 
 from __future__ import annotations
@@ -16,16 +16,24 @@ import time
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import date
+from difflib import SequenceMatcher
 from http.client import HTTPException
 from pathlib import Path
-from typing import Callable, Optional
+from random import Random
+from typing import Callable, Iterable, Optional
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from common import ROOT, clean_text, env_str, load_json, log, save_json, warn
 
 README_CHARS = 20_000      # AI에게 보여 줄 README 길이. 넘으면 앞부분만 씁니다
-TRIES = 4                  # 한 프로그램을 다시 쓰게 할 최대 횟수
+TRIES = 3                  # 한 프로그램을 쓰게 할 최대 횟수
+BATCH = 5                  # 원문과 맞춰 볼 때 한 번에 묶는 프로그램 수(무료 호출 횟수를 아낍니다)
+ALIKE = 0.55               # 예제의 사정이 이보다 더 닮으면 베낀 것으로 봅니다(따로 쓴 글끼리는 0.47 이하였습니다)
+
+# 예제의 주인공 이름. AI에게 맡기면 같은 이름만 되풀이해서 여기서 골라 줍니다.
+HEROES = ("민지 서연 지우 도윤 예준 수빈 유진 현우 지민 은서 준호 소영 태윤 다은 건우 나연 시우 채원 재민 가은 "
+          "동현 미경 영호 정숙 상훈 혜진 승현 보라 성민 경희 우진 하린 민석 윤아 세진 은지 창수 선미 규리 태호").split()
 
 PROMPTS = ROOT / "prompts"
 SAMPLE = json.loads((PROMPTS / "sample.json").read_text(encoding="utf-8"))
@@ -37,12 +45,22 @@ CHECK = (PROMPTS / "check.md").read_text(encoding="utf-8")
 @dataclass
 class Explanation:
     tagline: str           # 한 줄 소개
-    what: list[str]        # 어떤 프로그램인지(문단)
+    what: list[str]        # 어떤 프로그램인지(문단). 주의할 점이 있으면 마지막 문단입니다
     situation: str         # 예제: 누가 어떤 일로 곤란한지
     steps: list[str]       # 예제: 쓰는 순서
     result: str            # 예제: 그래서 어떻게 됐는지
     reasons: list[str]     # 인기 이유(추측)
+    hero: str = ""         # 예제의 주인공
     writer: str = ""       # 설명을 쓴 AI
+    checked: bool = False  # 원문과 맞춰 봤는지
+
+    @property
+    def text(self) -> dict:
+        return {key: getattr(self, key) for key in ("tagline", "what", "situation", "steps", "result", "reasons")}
+
+    def to_check(self) -> dict:
+        """원문과 맞춰 볼 글. 지어낸 사정(situation)은 뺍니다."""
+        return {"한 줄 소개": self.tagline, "설명": self.what, "예제": [*self.steps, self.result], "인기 이유": self.reasons}
 
 
 TEXT = {"type": "string"}
@@ -53,8 +71,12 @@ def _schema(**fields) -> dict:
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
 
 
-WRITE_SCHEMA = _schema(harmful=TEXT, tagline=TEXT, what=TEXTS, situation=TEXT, steps=TEXTS, result=TEXT, reasons=TEXTS)
-CHECK_SCHEMA = _schema(wrong={"type": "array", "items": _schema(sentence=TEXT, reason=TEXT, fixed=TEXT)}, caution=TEXT)
+def _list_of(**fields) -> dict:
+    return {"type": "array", "items": _schema(**fields)}
+
+
+WRITE_SCHEMA = _schema(harmful=TEXT, tagline=TEXT, what=TEXTS, caution=TEXT, situation=TEXT, steps=TEXTS, result=TEXT, reasons=TEXTS)
+CHECK_SCHEMA = _schema(programs=_list_of(name=TEXT, wrong=_list_of(sentence=TEXT, reason=TEXT, fixed=TEXT), caution=TEXT))
 
 _GUESS_RE = re.compile(r"것 같|듯|거예요|겠|보여요|아닐까|추측|짐작|모양이|수도 있|때문일")
 _COMMAND_RE = re.compile(r"\b(?:npm|npx|pip|pipx|brew|curl|docker|cargo|git clone|go install|uvx)\s+[a-z@./-]", re.I)
@@ -84,31 +106,30 @@ def _is_kana_or_hanja(ch: str) -> bool:
     return 0x3040 <= ord(ch) <= 0x30FF or 0x3400 <= ord(ch) <= 0x9FFF
 
 
-def story(answer: dict) -> str:
-    return " ".join([*answer["what"], answer["situation"], *answer["steps"], answer["result"], *answer["reasons"]])
-
-
-def replaced(answer: dict, old: str, new: str) -> dict:
+def replaced(text: dict, old: str, new: str) -> dict:
     """글에서 문장 하나를 바꿉니다. 바꿔서 빈 칸이 된 단계나 이유는 지웁니다."""
-    def swap(text: str) -> str:
-        return re.sub(r" {2,}", " ", text.replace(old, new)).strip()
+    def swap(piece: str) -> str:
+        return re.sub(r" {2,}", " ", piece.replace(old, new)).strip()
 
     return {key: [swap(item) for item in value if swap(item)] if isinstance(value, list) else swap(value)
-            for key, value in answer.items()}
+            for key, value in text.items()}
 
 
-def problems_in(answer: dict, source: dict, strict: bool = True) -> list[str]:
-    """AI가 쓴 설명의 문제를 찾습니다. strict 가 아니면 읽는 데 지장이 없는 말투 문제는 봐줍니다."""
-    what, steps, reasons = " ".join(answer["what"]), answer["steps"], answer["reasons"]
-    everything = answer["tagline"] + " " + story(answer)
+def problems_in(text: dict, source: dict, others: Iterable[str] = (), strict: bool = True) -> list[str]:
+    """AI가 쓴 설명의 문제를 찾습니다. others 는 앞서 쓴 예제의 사정들이고, strict 가 아니면 읽는 데 지장이 없는 문제는 봐줍니다."""
+    what, situation, steps, reasons = " ".join(text["what"]), text["situation"], " ".join(text["steps"]), text["reasons"]
+    told = " ".join([text["tagline"], what, text.get("caution", ""), *reasons])
+    everything = " ".join([told, situation, steps, text["result"]])
+    least_what, least_steps = (300, 170) if strict else (200, 100)
     problems = []
-    if len(answer["what"]) < 2 or len(what) < 200:
-        problems.append("what이 너무 짧다. 문단 2개, 문단마다 3~5문장으로 쓴다")
-    if not 3 <= len(steps) <= 6 or len(answer["situation"]) < 30 or len(" ".join(steps)) < 100 or not answer["result"]:
-        problems.append("예제가 부족하다. situation 2~3문장, steps 4~5단계, result 1~2문장을 모두 쓴다")
+    if len(text["what"]) < 2 or len(what) < least_what:
+        problems.append("what이 너무 짧다. 문단 2개, 문단마다 4~5문장으로 쓴다")
+    if not 3 <= len(text["steps"]) <= 6 or len(situation) < 30 or len(steps) < least_steps or not text["result"]:
+        problems.append("예제가 부족하다. situation 2~3문장, steps 4~5단계, result 1~2문장을 모두 쓰고, "
+                        "단계마다 무엇을 누르거나 적으면 무엇이 보이는지 자세히 쓴다")
     if len(reasons) < 2:
         problems.append("reasons를 2~3개 쓴다")
-    if not answer["tagline"]:
+    if not text["tagline"]:
         problems.append("tagline이 비어 있다")
     if re.search(r"https?://|www\.|[*#|<>]", re.sub(r"\b[CF]#", "", everything)):
         problems.append("인터넷 주소나 별표, 샵, 세로줄, 꺾쇠 기호를 썼다")
@@ -117,15 +138,18 @@ def problems_in(answer: dict, source: dict, strict: bool = True) -> list[str]:
         problems.append("한국어로 옮기지 않은 부분이 많다")
     if foreign := "".join(ch for ch in everything if _is_kana_or_hanja(ch) and ch not in source["name"]):
         problems.append(f"한자나 일본 글자를 썼다. 한글로 풀어 쓴다: {foreign[:20]}")
-    told = " ".join([answer["tagline"], what, *reasons])
     if extra := sorted(n for n in numbers(told) - numbers(" ".join(source.values())) if len(n) > 1):
         problems.append(f"소개글에 없는 숫자를 썼다: {', '.join(extra)}")
     if not strict:
         return problems
-    if len(answer["tagline"]) > 45:
+    if not (source["hero"] in situation and source["hero"] in steps):
+        problems.append(f"situation과 steps에 주인공 {source['hero']}의 이름이 없다")
+    if any(SequenceMatcher(None, situation, other, autojunk=False).ratio() > ALIKE for other in [*others, SAMPLE["situation"]]):
+        problems.append("situation이 다른 프로그램의 예제와 거의 같다. 이 프로그램에 어울리는 다른 직업과 다른 사정으로 바꾼다")
+    if len(text["tagline"]) > 45:
         problems.append("tagline이 길다. 30자 이내로 쓴다")
     if len(what) > 900:
-        problems.append("what이 너무 길다. 문단마다 3~5문장으로 줄인다")
+        problems.append("what이 너무 길다. 문단마다 4~5문장으로 줄인다")
     if re.search(r"다[.!?](?:\s|$)", everything):
         problems.append("'~다.'로 끝나는 문장이 있다. 모두 '~요.'로 끝낸다")
     if re.search(r"readme|리드미", everything, re.I):
@@ -147,7 +171,7 @@ class OutOfService(RuntimeError):
 
 
 class NoAnswer(RuntimeError):
-    """이 프로그램만 답을 받지 못한 경우(안전 규칙에 걸렸거나 형식이 깨진 답)."""
+    """이번 질문만 답을 받지 못한 경우(안전 규칙에 걸렸거나 형식이 깨진 답)."""
 
 
 def quota_limits(detail: str) -> list[tuple[str, str]]:
@@ -160,21 +184,33 @@ def quota_limits(detail: str) -> list[tuple[str, str]]:
 
 
 class Gemini:
-    """Google Gemini API 무료 등급. 모델마다 무료 한도가 따로라서 막히면 다음 모델로 넘어갑니다(글을 잘 쓰는 순서)."""
+    """Google Gemini API 무료 등급. 모델마다 무료 한도가 따로라서, 막히면 쉬게 하고 다른 모델에게 묻습니다."""
 
     URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
-    MODELS = ("gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
-    PAUSE, REST = 6, 60            # 초. 분당 호출 한도를 지키려고 띄우는 간격과 막힌 모델을 쉬게 하는 시간
-    PATIENCE = 20                  # 초. 한 단계 낮은 모델을 쓰느니 이만큼은 더 기다립니다
-    MAX_MISSES = 3                 # 연달아 이만큼 막힌 모델은 오늘 더 부르지 않습니다
-    TIME_LIMIT = 75 * 60           # 초. 보통 30분 안팎. 넘으면 다음 실행에서 이어서 씁니다
+    # 모델 → (생각하는 정도, 한 번 실행에 글을 쓰게 하는 최대 횟수). 글을 잘 쓰는 순서입니다.
+    # 횟수가 있는 모델은 잘 쓰지만 무료 한도가 적어(helium 과 3.8-flash 는 하루 20번) 다른 메일러와 나눠 씁니다.
+    # 횟수가 없는 모델은 한도가 넉넉한 대신 글이 엉성해서, 위의 모델이 모두 막혔을 때만 씁니다.
+    MODELS = {
+        "gemini-4-hydrogen": ("low", 7),
+        "gemini-helium": ("low", 7),
+        "gemini-3.8-flash": ("low", 3),
+        "gemini-3.6-flash": ("low", 7),
+        "gemini-3.5-flash-lite": ("high", None),
+        "gemini-3.1-flash-lite": ("high", None),
+    }
+    PATIENCE = 240                 # 초. 잘 쓰는 모델이 모두 붐비면 이만큼 기다려 보고 나머지 모델을 씁니다
+    PAUSE = 6                      # 초. 분당 호출 한도를 지키려고 띄우는 간격
+    REST, LONGEST_REST = 60, 300   # 초. 막힌 모델을 쉬게 하는 시간. 거듭 막히면 두 배씩 늘립니다
+    TIMEOUT = 330                  # 초. 답 하나를 기다리는 시간(붐빌 때는 5분 넘게 걸리기도 합니다)
+    TIME_LIMIT = 100 * 60          # 초. 보통 30분 안팎. 넘으면 다음 실행에서 이어서 씁니다
     checks = True                  # 다 쓴 글을 원문과 한 번 더 맞춰 보게 할지
 
     def __init__(self, key: str, opener: Callable = urlopen, sleep: Callable = time.sleep, clock: Callable = time.monotonic):
         self.key, self.opener, self.sleep, self.clock = key, opener, sleep, clock
         self.ready = dict.fromkeys(self.MODELS, 0.0)   # 모델마다 다시 불러도 되는 시각
         self.next_call = 0.0                           # 어느 모델이든 다시 불러도 되는 시각
-        self.misses: Counter = Counter()
+        self.calls: Counter = Counter()
+        self.misses: Counter = Counter()               # 연달아 막힌 횟수
         self.deadline = clock() + self.TIME_LIMIT
         self.seconds: dict[str, list[int]] = defaultdict(list)    # 어떤 모델이 답하거나 막히는 데 걸린 시간
 
@@ -185,26 +221,37 @@ class Gemini:
     def _note(self, what: str, began: float) -> None:
         self.seconds[what].append(round(self.clock() - began))
 
-    def ask(self, prompt: str, data: dict, schema: dict) -> tuple[dict, str]:
-        """정해진 형식(JSON)의 답과 답한 모델 이름을 돌려줍니다."""
-        body = json.dumps({
+    def request(self, model: str, prompt: str, data: dict, schema: dict, careful: bool) -> Request:
+        level = self.MODELS[model][0]
+        body = {
             "systemInstruction": {"parts": [{"text": prompt}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(data, ensure_ascii=False)}]}],
             "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema,
-                                 "maxOutputTokens": 16384, "thinkingConfig": {"thinkingLevel": "low"}},
-        }).encode()
+                                 "maxOutputTokens": 32768, "thinkingConfig": {"thinkingLevel": "medium" if careful and level == "low" else level}},
+        }
+        return Request(self.URL.format(model), json.dumps(body).encode(), {"x-goog-api-key": self.key, "Content-Type": "application/json"})
+
+    def ask(self, prompt: str, data: dict, schema: dict, careful: bool = False) -> tuple[dict, str]:
+        """정해진 형식(JSON)의 답과 답한 모델 이름을 돌려줍니다. careful 이면 더 깊이 생각하게 하고, 횟수를 다 쓴 모델에게도 묻습니다."""
+        asked = self.clock()
         broken: list[str] = []     # 이번 질문에 깨진 답을 준 모델
         while self.ready:
             now = self.clock()
             if now > self.deadline:
                 raise OutOfService("AI의 답을 기다리는 시간이 너무 길어졌어요.", retry=True)
-            model = min(self.ready, key=lambda m: (m in broken, max(self.ready[m] - now, 0) + self.PATIENCE * self.MODELS.index(m)))
-            self.sleep(max(self.ready[model] - now, self.next_call - now, 0))
-            request = Request(self.URL.format(model), body, {"x-goog-api-key": self.key, "Content-Type": "application/json"})
+            good = [m for m in self.ready if self.MODELS[m][1] and (careful or self.calls[m] < self.MODELS[m][1])]
+            spare = [m for m in self.ready if not self.MODELS[m][1]]
+            when = {m: max(now, self.next_call, self.ready[m]) for m in good}
+            when |= {m: max(now, self.next_call, self.ready[m], asked + self.PATIENCE if good else 0) for m in spare}
+            if not when:
+                break
+            model = min(when, key=lambda m: (m in broken, when[m]))        # 함께 비어 있으면 앞의 모델
+            self.sleep(when[model] - now)
             began = self.clock()
             self.next_call = began + self.PAUSE
+            self.calls[model] += 1
             try:
-                with self.opener(request, timeout=150) as resp:
+                with self.opener(self.request(model, prompt, data, schema, careful), timeout=self.TIMEOUT) as resp:
                     parts = json.load(resp)["candidates"][0]["content"]["parts"]
                 answer = json.loads("".join(part.get("text", "") for part in parts if not part.get("thought")))
             except HTTPError as exc:
@@ -234,11 +281,11 @@ class Gemini:
     def _rest(self, model: str, reason: str, began: float, detail: str = "", gone: bool = False) -> None:
         log(f"  · AI 응답 없음: {model} {reason} {detail[:200]}".rstrip())
         self._note(f"{model} {reason}", began)
-        self.misses[model] += 1
-        if gone or self.misses[model] >= self.MAX_MISSES:
-            del self.ready[model]
-        else:
-            self.ready[model] = self.clock() + self.REST
+        if gone:
+            self.ready.pop(model, None)
+        elif model in self.ready:
+            self.ready[model] = self.clock() + min(self.REST * 2 ** self.misses[model], self.LONGEST_REST)
+            self.misses[model] += 1
 
 
 class Claude:
@@ -254,7 +301,7 @@ class Claude:
         self.model, self.effort = model, effort
         self.record: Counter = Counter()
 
-    def ask(self, prompt: str, data: dict, schema: dict) -> tuple[dict, str]:
+    def ask(self, prompt: str, data: dict, schema: dict, careful: bool = False) -> tuple[dict, str]:
         anthropic = self._anthropic
         try:
             response = self.client.beta.messages.create(
@@ -306,8 +353,9 @@ class Writer:
     def __init__(self, backend, path: Path, today: date):
         self.backend, self.path, self.today = backend, path, today.isoformat()
         self.saved: dict[str, Explanation] = {}
+        self.sources: dict[str, dict] = {}     # 프로그램마다 AI에게 보여 준 원문
         self.trouble, self.retry = "", False   # AI를 쓸 수 없는 이유와, 나중에 다시 해 볼 만한지
-        self.notes: list[str] = []             # 다시 쓰게 하거나 고치거나 뺀 기록
+        self.notes: list[str] = []             # 다시 쓰게 하거나 고친 기록
         saved = load_json(path)
         if saved.get("date") == self.today:
             self.saved = {name: Explanation(**item) for name, item in saved["programs"].items()}
@@ -316,27 +364,29 @@ class Writer:
 
     def explain(self, full_name: str, description: str, readme: str) -> Optional[Explanation]:
         """설명을 돌려줍니다. 이 프로그램만 못 썼으면 None, AI를 못 쓰는 상태면 None 이고 trouble 에 이유가 남습니다."""
+        source = {"name": full_name, "description": description, "readme": readme[:README_CHARS]}
+        self.sources[full_name] = source
         if full_name in self.saved or self.trouble:
             return self.saved.get(full_name)
-        source = {"name": full_name.split("/")[-1], "description": description, "readme": readme[:README_CHARS]}
-        others = [item.situation for item in self.saved.values()]
-        problems: list[str] = []
+        used, others = {item.hero for item in self.saved.values()}, [item.situation for item in self.saved.values()]
+        hero = Random(self.today + full_name).choice([name for name in HEROES if name not in used])
+        asked = {**source, "name": full_name.split("/")[-1], "hero": hero}
+        again: dict = {}
         try:
             for turn in range(TRIES):
-                answer, model = self.backend.ask(WRITE, {**source, "others": others, "problems": problems}, WRITE_SCHEMA)
+                answer, model = self.backend.ask(WRITE, {**asked, **again}, WRITE_SCHEMA)
                 answer = tidy(answer)
                 if reason := answer.pop("harmful"):
                     self.note(f"{full_name} 소개하지 않음: {reason[:200]}")
                     return None
-                strict = turn < TRIES - 1
-                problems = problems_in(answer, source, strict)
-                if not problems and self.backend.checks:
-                    answer, problems = self.correct(answer, source)
-                    problems += problems_in(answer, source, strict)
+                problems = problems_in(answer, asked, others, strict=turn < TRIES - 1)
                 if not problems:
-                    self.saved[full_name] = Explanation(**answer, writer=model)
+                    caution = answer.pop("caution")
+                    answer["what"] += [caution] if caution else []
+                    self.saved[full_name] = Explanation(**answer, hero=hero, writer=model)
                     return self.saved[full_name]
-                self.note(f"{full_name} 다시 씀: {' / '.join(problems)[:400]}")
+                self.note(f"{full_name} 다시 씀({model}): {' / '.join(problems)[:400]}")
+                again = {"draft": answer, "problems": problems}
         except (NoAnswer, KeyError, TypeError) as exc:
             self.note(f"{full_name} 답을 받지 못함: {type(exc).__name__} {exc}")
         except OutOfService as exc:
@@ -346,23 +396,38 @@ class Writer:
             self.save()
         return None
 
-    def correct(self, answer: dict, source: dict) -> tuple[dict, list[str]]:
-        """원문과 맞춰 보게 하고, 짚어 준 문장만 고치고 빠뜨린 주의할 점을 덧붙입니다. (고친 글, 고치지 못한 문제)를 돌려줍니다."""
-        verdict, _ = self.backend.ask(CHECK, {**source, "text": story(answer)}, CHECK_SCHEMA)
-        left = []
-        for item in verdict["wrong"]:
-            sentence, reason, fixed = clean(item["sentence"]), clean(item["reason"]), clean(item["fixed"])
-            if len(sentence) < 6 or sentence not in story(answer):
-                continue                       # 글에 없는 문장을 짚은 것은 버립니다
-            answer = replaced(answer, sentence, fixed)
-            if sentence in story(answer):      # 두 칸에 걸친 문장이라 바꾸지 못했으면 다시 쓰게 합니다
-                left.append(f"원문과 다르다: {sentence} ({reason})")
-            else:
-                self.note(f"{source['name']} 고침: {sentence} → {fixed or '(뺌)'} ({reason})")
+    def review(self) -> None:
+        """다 쓴 글을 몇 개씩 묶어 원문과 맞춰 보게 합니다. 점검할 AI가 없으면 쓴 그대로 둡니다."""
+        if self.trouble or not self.backend.checks:
+            return
+        waiting = [name for name in self.sources if name in self.saved and not self.saved[name].checked]
+        for start in range(0, len(waiting), BATCH):
+            names = waiting[start:start + BATCH]
+            programs = [{**self.sources[name], "text": self.saved[name].to_check()} for name in names]
+            try:
+                answer, _ = self.backend.ask(CHECK, {"programs": programs}, CHECK_SCHEMA, careful=True)
+                for verdict in answer["programs"]:
+                    if verdict["name"] in names:
+                        self.correct(verdict["name"], verdict)
+            except (NoAnswer, OutOfService, KeyError, TypeError) as exc:
+                self.note(f"원문과 맞춰 보지 못함({', '.join(names)}): {type(exc).__name__} {exc}")
+            self.save()
+
+    def correct(self, full_name: str, verdict: dict) -> None:
+        """짚어 준 문장만 고치고 빠뜨린 주의할 점을 덧붙입니다. 고친 글이 규칙에 어긋나면 그 문장은 그대로 둡니다."""
+        item = self.saved[full_name]
+        source = {**self.sources[full_name], "hero": item.hero}
+        for wrong in verdict["wrong"]:
+            sentence, reason, fixed = clean(wrong["sentence"]), clean(wrong["reason"]), clean(wrong["fixed"])
+            changed = replaced(item.text, sentence, fixed) if len(sentence) > 5 else item.text
+            done = changed != item.text and set(problems_in(changed, source)) <= set(problems_in(item.text, source))
+            if done:
+                vars(item).update(changed)
+            self.note(f"{full_name} {'고침' if done else '고치지 않음'}: {sentence} → {fixed or '(뺌)'} ({reason})")
         if caution := clean(verdict["caution"]):
-            answer = {**answer, "what": [*answer["what"], caution]}
-            self.note(f"{source['name']} 덧붙임: {caution}")
-        return answer, left
+            item.what.append(caution)
+            self.note(f"{full_name} 덧붙임: {caution}")
+        item.checked = True
 
     def note(self, text: str) -> None:
         log(f"  · {text}")

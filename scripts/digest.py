@@ -495,6 +495,7 @@ def build(cfg: Config, page: Page, collect: Callable, now: Optional[datetime] = 
                   if day != today.isoformat() and (today - date.fromisoformat(day)).days < REPEAT_DAYS}
     writer = Writer(backend or make_backend(cfg), cfg.data_dir / "explanations.json", today)
     entries = pick(candidates, cfg, set(introduced), writer, lambda name: fetch_readme(name, cfg.github_token, fetch))
+    writer.review()
     if writer.backend:
         notice("AI 응답: " + (", ".join(f"{name} {count}번" for name, count in writer.backend.record.items()) or "새로 쓴 설명 없음"))
 
