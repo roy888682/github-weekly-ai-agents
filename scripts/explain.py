@@ -5,7 +5,7 @@ AI에게 주는 부탁글은 prompts 폴더에 있습니다. 말투나 분량을
 지어낸 내용을 막는 방법
 - AI에게는 저장소 설명과 README 만 근거로 줍니다. 이름, 링크, 별 수, 날짜는 AI가 아니라 digest.py 가 적습니다.
 - 근거에 없는 숫자가 나오거나 형식이 어긋나면 고쳐 쓰게 합니다.
-- 다 쓴 글을 README 와 한 번 더 맞춰 보게 하고, 근거 없는 문장이 있으면 고쳐 쓰게 합니다.
+- 다 쓴 글을 README 와 한 번 더 맞춰 보게 합니다. 근거 없는 문장은 그 문장만 고치고, 빠뜨린 주의할 점은 덧붙입니다.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from datetime import date
 from http.client import HTTPException
@@ -54,18 +54,19 @@ def _schema(**fields) -> dict:
 
 
 WRITE_SCHEMA = _schema(harmful=TEXT, tagline=TEXT, what=TEXTS, situation=TEXT, steps=TEXTS, result=TEXT, reasons=TEXTS)
-CHECK_SCHEMA = _schema(wrong={"type": "array", "items": _schema(sentence=TEXT, reason=TEXT)})
+CHECK_SCHEMA = _schema(wrong={"type": "array", "items": _schema(sentence=TEXT, reason=TEXT, fixed=TEXT)}, caution=TEXT)
 
 _GUESS_RE = re.compile(r"것 같|듯|거예요|겠|보여요|아닐까|추측|짐작|모양이|수도 있|때문일")
 _COMMAND_RE = re.compile(r"\b(?:npm|npx|pip|pipx|brew|curl|docker|cargo|git clone|go install|uvx)\s+[a-z@./-]", re.I)
 
 
-def tidy(answer: dict) -> dict:
+def clean(text) -> str:
     """줄바꿈, 굵은 글씨 표시, 단계 앞 번호 같은 군더더기를 걷어냅니다."""
-    def clean(text) -> str:
-        text = re.sub(r"\s+", " ", str(text).replace("**", "").replace("`", "")).strip()
-        return re.sub(r"^(?:\d+ ?단계 ?[:.]|\d+[.)]|[-•])\s+", "", text)
+    text = re.sub(r"\s+", " ", str(text).replace("**", "").replace("`", "")).strip()
+    return re.sub(r"^(?:\d+ ?단계 ?[:.]|\d+[.)]|[-•])\s+", "", text)
 
+
+def tidy(answer: dict) -> dict:
     return {key: [clean(item) for item in answer[key] if clean(item)] if kind is TEXTS else clean(answer[key])
             for key, kind in WRITE_SCHEMA["properties"].items()}
 
@@ -85,6 +86,15 @@ def _is_kana_or_hanja(ch: str) -> bool:
 
 def story(answer: dict) -> str:
     return " ".join([*answer["what"], answer["situation"], *answer["steps"], answer["result"], *answer["reasons"]])
+
+
+def replaced(answer: dict, old: str, new: str) -> dict:
+    """글에서 문장 하나를 바꿉니다. 바꿔서 빈 칸이 된 단계나 이유는 지웁니다."""
+    def swap(text: str) -> str:
+        return re.sub(r" {2,}", " ", text.replace(old, new)).strip()
+
+    return {key: [swap(item) for item in value if swap(item)] if isinstance(value, list) else swap(value)
+            for key, value in answer.items()}
 
 
 def problems_in(answer: dict, source: dict, strict: bool = True) -> list[str]:
@@ -140,22 +150,40 @@ class NoAnswer(RuntimeError):
     """이 프로그램만 답을 받지 못한 경우(안전 규칙에 걸렸거나 형식이 깨진 답)."""
 
 
+def quota_limits(detail: str) -> list[tuple[str, str]]:
+    """Gemini가 한도를 넘었다고 답할 때(429) 적어 주는 한도. 예: [("하루", "20")]"""
+    try:
+        broken = [v for part in json.loads(detail)["error"]["details"] for v in part.get("violations", [])]
+        return [("하루" if "PerDay" in v["quotaId"] else "분당", str(v.get("quotaValue", "?"))) for v in broken]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
 class Gemini:
-    """Google Gemini API 무료 등급. 모델마다 무료 한도가 따로라서 막히면 다음 모델로 넘어갑니다."""
+    """Google Gemini API 무료 등급. 모델마다 무료 한도가 따로라서 막히면 다음 모델로 넘어갑니다(글을 잘 쓰는 순서)."""
 
     URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
     MODELS = ("gemini-helium", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
-    PAUSE, REST = 6, 60            # 초. 분당 호출 한도를 지키는 간격과 막힌 모델을 쉬게 하는 시간
+    PAUSE, REST = 6, 60            # 초. 분당 호출 한도를 지키려고 띄우는 간격과 막힌 모델을 쉬게 하는 시간
+    PATIENCE = 20                  # 초. 한 단계 낮은 모델을 쓰느니 이만큼은 더 기다립니다
     MAX_MISSES = 3                 # 연달아 이만큼 막힌 모델은 오늘 더 부르지 않습니다
-    TIME_LIMIT = 40 * 60           # 초. 넘으면 다음 실행에서 이어서 씁니다
+    TIME_LIMIT = 75 * 60           # 초. 보통 30분 안팎. 넘으면 다음 실행에서 이어서 씁니다
     checks = True                  # 다 쓴 글을 원문과 한 번 더 맞춰 보게 할지
 
     def __init__(self, key: str, opener: Callable = urlopen, sleep: Callable = time.sleep, clock: Callable = time.monotonic):
         self.key, self.opener, self.sleep, self.clock = key, opener, sleep, clock
         self.ready = dict.fromkeys(self.MODELS, 0.0)   # 모델마다 다시 불러도 되는 시각
+        self.next_call = 0.0                           # 어느 모델이든 다시 불러도 되는 시각
         self.misses: Counter = Counter()
         self.deadline = clock() + self.TIME_LIMIT
-        self.record: Counter = Counter()               # 어떤 모델이 몇 번 답하고 막혔는지
+        self.seconds: dict[str, list[int]] = defaultdict(list)    # 어떤 모델이 답하거나 막히는 데 걸린 시간
+
+    @property
+    def record(self) -> dict[str, int]:
+        return {what: len(times) for what, times in self.seconds.items()}
+
+    def _note(self, what: str, began: float) -> None:
+        self.seconds[what].append(round(self.clock() - began))
 
     def ask(self, prompt: str, data: dict, schema: dict) -> tuple[dict, str]:
         """정해진 형식(JSON)의 답과 답한 모델 이름을 돌려줍니다."""
@@ -165,14 +193,16 @@ class Gemini:
             "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema,
                                  "maxOutputTokens": 16384, "thinkingConfig": {"thinkingLevel": "low"}},
         }).encode()
-        broken = 0
+        broken: list[str] = []     # 이번 질문에 깨진 답을 준 모델
         while self.ready:
             now = self.clock()
             if now > self.deadline:
                 raise OutOfService("AI의 답을 기다리는 시간이 너무 길어졌어요.", retry=True)
-            model = min(self.ready, key=lambda m: max(self.ready[m] - now, 0))  # 지금 쓸 수 있는 모델 가운데 맨 앞
-            self.sleep(max(self.ready[model] - now, 0))
+            model = min(self.ready, key=lambda m: (m in broken, max(self.ready[m] - now, 0) + self.PATIENCE * self.MODELS.index(m)))
+            self.sleep(max(self.ready[model] - now, self.next_call - now, 0))
             request = Request(self.URL.format(model), body, {"x-goog-api-key": self.key, "Content-Type": "application/json"})
+            began = self.clock()
+            self.next_call = began + self.PAUSE
             try:
                 with self.opener(request, timeout=150) as resp:
                     parts = json.load(resp)["candidates"][0]["content"]["parts"]
@@ -185,25 +215,25 @@ class Gemini:
                 if exc.code == 401 or "API_KEY" in detail:
                     raise OutOfService(f"AI 열쇠(GEMINI_API_KEY)가 거부됐어요(HTTP {exc.code}). 등록한 값을 다시 확인해 주세요.",
                                        retry=False) from exc
-                self._rest(model, f"HTTP {exc.code}", clean_text(detail), gone=exc.code in (400, 403, 404))
+                limits = quota_limits(detail)
+                self._rest(model, " ".join([f"HTTP {exc.code}", *(f"{span} 한도 {count}" for span, count in limits)]), began, clean_text(detail),
+                           gone=exc.code in (400, 403, 404) or any(span == "하루" for span, _ in limits))
             except (OSError, HTTPException) as exc:
-                self._rest(model, type(exc).__name__)
+                self._rest(model, type(exc).__name__, began)
             except (ValueError, KeyError, IndexError, TypeError) as exc:  # 답은 왔는데 비었거나 형식이 깨진 경우
-                self.record[f"{model} 답 깨짐"] += 1
-                broken += 1
-                if broken >= 3:
+                self._note(f"{model} 답 깨짐", began)
+                broken.append(model)
+                if len(broken) >= 3:
                     raise NoAnswer(type(exc).__name__) from exc
-                self.ready[model] = self.clock() + 5
             else:
-                self.record[model] += 1
+                self._note(model, began)
                 self.misses[model] = 0
-                self.sleep(self.PAUSE)
                 return answer, model
         raise OutOfService("AI 서버가 계속 응답하지 않았어요. 오늘 무료 사용량이 끝났거나 서버가 붐비는 때예요.", retry=True)
 
-    def _rest(self, model: str, reason: str, detail: str = "", gone: bool = False) -> None:
+    def _rest(self, model: str, reason: str, began: float, detail: str = "", gone: bool = False) -> None:
         log(f"  · AI 응답 없음: {model} {reason} {detail[:200]}".rstrip())
-        self.record[f"{model} {reason}"] += 1
+        self._note(f"{model} {reason}", began)
         self.misses[model] += 1
         if gone or self.misses[model] >= self.MAX_MISSES:
             del self.ready[model]
@@ -271,12 +301,13 @@ def secret_page() -> str:
 
 # ── 쓰고 점검하기 ────────────────────────────────────────────────────────
 class Writer:
-    """설명을 받아 점검합니다. 통과한 설명은 파일에 남겨, 같은 날 다시 실행하면 그대로 씁니다."""
+    """설명을 받아 점검합니다. 통과한 설명은 파일에 남겨, 같은 날 다시 실행하면 그대로 씁니다. 무엇을 고쳤는지도 함께 남깁니다."""
 
     def __init__(self, backend, path: Path, today: date):
         self.backend, self.path, self.today = backend, path, today.isoformat()
         self.saved: dict[str, Explanation] = {}
         self.trouble, self.retry = "", False   # AI를 쓸 수 없는 이유와, 나중에 다시 해 볼 만한지
+        self.notes: list[str] = []             # 다시 쓰게 하거나 고치거나 뺀 기록
         saved = load_json(path)
         if saved.get("date") == self.today:
             self.saved = {name: Explanation(**item) for name, item in saved["programs"].items()}
@@ -290,35 +321,53 @@ class Writer:
         source = {"name": full_name.split("/")[-1], "description": description, "readme": readme[:README_CHARS]}
         others = [item.situation for item in self.saved.values()]
         problems: list[str] = []
-        wrong: list[str] = []      # 원문과 맞지 않는다고 짚은 문장
-        checked = not self.backend.checks
         try:
             for turn in range(TRIES):
                 answer, model = self.backend.ask(WRITE, {**source, "others": others, "problems": problems}, WRITE_SCHEMA)
                 answer = tidy(answer)
                 if reason := answer.pop("harmful"):
-                    log(f"  · 소개하지 않습니다({full_name}): {reason[:200]}")
+                    self.note(f"{full_name} 소개하지 않음: {reason[:200]}")
                     return None
-                problems = problems_in(answer, source, strict=turn < TRIES - 1)
-                problems += [f"원문과 다른 문장이 그대로 있다: {sentence}" for sentence in wrong if sentence in story(answer)]
-                if not problems and not checked and turn < TRIES - 1:
-                    checked = True
-                    verdict, _ = self.backend.ask(CHECK, {**source, "text": story(answer)}, CHECK_SCHEMA)
-                    found = [(re.sub(r"\s+", " ", w["sentence"]).strip(), w["reason"]) for w in verdict["wrong"]]
-                    found = [(s, reason) for s, reason in found if len(s) > 5 and s in story(answer)]
-                    wrong = [s for s, _ in found]
-                    problems = [f"원문과 다르다: {s} ({reason})" for s, reason in found]
+                strict = turn < TRIES - 1
+                problems = problems_in(answer, source, strict)
+                if not problems and self.backend.checks:
+                    answer, problems = self.correct(answer, source)
+                    problems += problems_in(answer, source, strict)
                 if not problems:
                     self.saved[full_name] = Explanation(**answer, writer=model)
-                    self.save()
                     return self.saved[full_name]
-                log(f"  · 다시 씁니다({full_name}): {' / '.join(problems)[:400]}")
+                self.note(f"{full_name} 다시 씀: {' / '.join(problems)[:400]}")
         except (NoAnswer, KeyError, TypeError) as exc:
-            log(f"  · 답을 받지 못했습니다({full_name}): {type(exc).__name__} {exc}")
+            self.note(f"{full_name} 답을 받지 못함: {type(exc).__name__} {exc}")
         except OutOfService as exc:
             self.trouble, self.retry = str(exc), exc.retry
             warn(f"AI를 쓸 수 없어 설명 쓰기를 멈춥니다: {exc}")
+        finally:
+            self.save()
         return None
 
+    def correct(self, answer: dict, source: dict) -> tuple[dict, list[str]]:
+        """원문과 맞춰 보게 하고, 짚어 준 문장만 고치고 빠뜨린 주의할 점을 덧붙입니다. (고친 글, 고치지 못한 문제)를 돌려줍니다."""
+        verdict, _ = self.backend.ask(CHECK, {**source, "text": story(answer)}, CHECK_SCHEMA)
+        left = []
+        for item in verdict["wrong"]:
+            sentence, reason, fixed = clean(item["sentence"]), clean(item["reason"]), clean(item["fixed"])
+            if len(sentence) < 6 or sentence not in story(answer):
+                continue                       # 글에 없는 문장을 짚은 것은 버립니다
+            answer = replaced(answer, sentence, fixed)
+            if sentence in story(answer):      # 두 칸에 걸친 문장이라 바꾸지 못했으면 다시 쓰게 합니다
+                left.append(f"원문과 다르다: {sentence} ({reason})")
+            else:
+                self.note(f"{source['name']} 고침: {sentence} → {fixed or '(뺌)'} ({reason})")
+        if caution := clean(verdict["caution"]):
+            answer = {**answer, "what": [*answer["what"], caution]}
+            self.note(f"{source['name']} 덧붙임: {caution}")
+        return answer, left
+
+    def note(self, text: str) -> None:
+        log(f"  · {text}")
+        self.notes.append(text)
+
     def save(self) -> None:
-        save_json(self.path, {"date": self.today, "programs": {name: asdict(item) for name, item in self.saved.items()}})
+        save_json(self.path, {"date": self.today, "programs": {name: asdict(item) for name, item in self.saved.items()},
+                              "notes": self.notes, "seconds": getattr(self.backend, "seconds", {})})

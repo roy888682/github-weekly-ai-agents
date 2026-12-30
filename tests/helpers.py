@@ -32,6 +32,11 @@ def answer(**overrides) -> dict:
     return {**copy.deepcopy(explain.SAMPLE), **overrides}
 
 
+def verdict(*wrong: dict, caution: str = "") -> dict:
+    """AI가 원문과 맞춰 본 결과. 기본값은 고칠 것이 없다는 답입니다."""
+    return {"wrong": list(wrong), "caution": caution}
+
+
 class FakeBackend:
     """정해 둔 답을 차례로 돌려주는 가짜 AI. 답이 떨어지면 늘 통과하는 답을 줍니다."""
 
@@ -42,7 +47,7 @@ class FakeBackend:
 
     def ask(self, prompt, data, schema):
         self.calls.append((prompt, copy.deepcopy(data)))
-        item = self.answers.pop(0) if self.answers else (answer() if prompt == explain.WRITE else {"wrong": []})
+        item = self.answers.pop(0) if self.answers else (answer() if prompt == explain.WRITE else verdict())
         if isinstance(item, Exception):
             raise item
         return item, "fake-model"

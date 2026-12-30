@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError, URLError
 
-from helpers import FakeBackend, answer, quiet
+from helpers import FakeBackend, answer, quiet, verdict
 
 import explain as ex
 from digest import Config
@@ -79,11 +79,13 @@ class RuleTests(unittest.TestCase):
 class FakeWeb:
     """urlopen 대신 쓰는 가짜. 정해 둔 답이나 오류를 차례로 돌려줍니다."""
 
-    def __init__(self, *responses):
+    def __init__(self, *responses, seconds: float = 0):
         self.responses, self.requests, self.now = list(responses), [], 0.0
+        self.seconds = seconds      # 답 하나에 걸리는 시간
 
     def open(self, request, timeout):
         self.requests.append(request)
+        self.now += self.seconds
         item = self.responses.pop(0)
         if isinstance(item, Exception):
             raise item
@@ -130,6 +132,39 @@ class GeminiTests(unittest.TestCase):
         web.now += gemini.REST
         web.responses = [reply(3)]
         self.assertEqual(self.ask(web, gemini)[1], self.FIRST)
+
+    def test_remembers_how_often_and_how_long(self):
+        web = FakeWeb(http_error(503), reply(1), reply(2), seconds=20)
+        gemini = web.gemini()
+        for _ in range(2):
+            self.ask(web, gemini)
+        self.assertEqual(gemini.seconds, {f"{self.FIRST} HTTP 503": [20], self.SECOND: [20, 20]})
+        self.assertEqual(gemini.record, {f"{self.FIRST} HTTP 503": 1, self.SECOND: 2})
+
+    def test_calls_are_spaced_but_slow_answers_need_no_extra_wait(self):
+        for seconds, total in ((1, 6 + 1), (20, 20 + 20)):
+            web = FakeWeb(reply(1), reply(2), seconds=seconds)
+            gemini = web.gemini()
+            for _ in range(2):
+                self.ask(web, gemini)
+            self.assertEqual(web.now, total)
+
+    def test_waits_for_a_better_model_rather_than_using_the_smallest(self):
+        web = FakeWeb(http_error(503), http_error(503), http_error(503), reply(1))
+        self.assertEqual(self.ask(web)[1], self.FIRST)
+        self.assertEqual((web.models(), web.now), ([*ex.Gemini.MODELS[:3], self.FIRST], ex.Gemini.REST))
+
+    def test_model_with_no_daily_quota_left_is_dropped_but_a_minute_limit_only_rests(self):
+        def limit(name, value):
+            return http_error(429, json.dumps({"error": {"details": [{"violations": [
+                {"quotaId": f"GenerateRequests{name}PerProjectPerModel-FreeTier", "quotaValue": value}]}]}}))
+
+        web = FakeWeb(limit("PerDay", "20"), limit("PerMinute", "5"), reply(1))
+        gemini = web.gemini()
+        self.ask(web, gemini)
+        self.assertNotIn(self.FIRST, gemini.ready)
+        self.assertIn(self.SECOND, gemini.ready)
+        self.assertEqual(list(gemini.record)[:2], [f"{self.FIRST} HTTP 429 하루 한도 20", f"{self.SECOND} HTTP 429 분당 한도 5"])
 
     def test_missing_model_is_dropped_at_once(self):
         web = FakeWeb(http_error(404), reply(1))
@@ -249,18 +284,32 @@ class WriterTests(unittest.TestCase):
         writer = self.writer(answer(reasons=[]))
         self.assertIsNotNone(self.explain(writer))
         self.assertIn("reasons", writer.backend.calls[1][1]["problems"][0])
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertRegex(" | ".join(saved["notes"]), r"^owner/tool 다시 씀: reasons[^|]+$")
 
-    def test_sentences_that_differ_from_the_readme_are_rewritten(self):
-        wrong = SAMPLE["steps"][1]
-        writer = self.writer(answer(), {"wrong": [{"sentence": wrong, "reason": "끌어다 놓기는 없다"},
-                                                  {"sentence": "본문에 없는 문장이에요.", "reason": "무시해야 한다"}]},
-                             answer(), answer(steps=["사진을 골라요."] + SAMPLE["steps"][2:] + ["저장해요."]), checks=True)
-        fixed = self.explain(writer)
-        problems = [data["problems"] for prompt, data in writer.backend.calls if prompt == ex.WRITE]
-        self.assertEqual(len(problems), 3)                      # 처음, 지적 뒤, 문장이 그대로 남아서 한 번 더
-        self.assertEqual(len(problems[1]), 1)                   # 본문에 없는 문장에 대한 지적은 버립니다
-        self.assertIn("끌어다 놓기는 없다", problems[1][0])
-        self.assertNotIn(wrong, fixed.steps)
+    def test_only_sentences_that_differ_from_the_readme_are_changed(self):
+        steps, first = SAMPLE["steps"], SAMPLE["situation"].split(". ")[0] + "."
+        writer = self.writer(answer(), verdict(
+            {"sentence": steps[1], "reason": "끌어다 놓기는 없다", "fixed": "프로그램을 켜고 사진을 골라요."},
+            {"sentence": first, "reason": "없어도 된다", "fixed": ""},
+            {"sentence": "본문에 없는 문장이에요.", "reason": "버려야 한다", "fixed": "들어가면 안 돼요."}), checks=True)
+        written = self.explain(writer)
+        self.assertEqual(written.steps, [steps[0], "프로그램을 켜고 사진을 골라요.", *steps[2:]])
+        self.assertEqual(written.situation, SAMPLE["situation"].removeprefix(first).strip())
+        self.assertEqual((written.what, written.result, written.reasons), (SAMPLE["what"], SAMPLE["result"], SAMPLE["reasons"]))
+        self.assertEqual((len(writer.backend.calls), len(writer.notes)), (2, 2))
+
+    def test_a_missing_warning_is_added(self):
+        writer = self.writer(answer(), verdict(caution="다만 아직 시험 단계라 읽지 못하는 사진도 있어요."), checks=True)
+        self.assertEqual(self.explain(writer).what, [*SAMPLE["what"], "다만 아직 시험 단계라 읽지 못하는 사진도 있어요."])
+        self.assertEqual((len(writer.backend.calls), len(writer.notes)), (2, 1))
+
+    def test_a_correction_that_breaks_the_rules_is_written_again_and_checked_again(self):
+        writer = self.writer(answer(), verdict({"sentence": SAMPLE["reasons"][0], "reason": "근거 없음", "fixed": ""}),
+                             answer(), checks=True)
+        self.assertIsNotNone(self.explain(writer))
+        self.assertEqual([prompt == ex.CHECK for prompt, _ in writer.backend.calls], [False, True, False, True])
+        self.assertIn("reasons", writer.backend.calls[2][1]["problems"][0])
 
     def test_gives_up_on_one_program_after_four_bad_answers(self):
         writer = self.writer(*[answer(reasons=[])] * ex.TRIES)
