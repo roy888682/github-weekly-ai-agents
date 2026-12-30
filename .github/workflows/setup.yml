@@ -1,0 +1,61 @@
+# 한 번만 쓰는 작업입니다. 공통 파일을 github-weekly-trends 에서 복사하고 별 기록을 새 형식으로 바꿉니다. 끝나면 지웁니다.
+name: One-off setup
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/setup.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Copy shared files and convert star records
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, urllib.request
+          from datetime import datetime
+
+          RAW = "https://raw.githubusercontent.com/roy888682/"
+          SHARED = "github-weekly-trends/b032c8cd7aa0d9421a0240d65e522bf6d943d6ba/"
+          FILES = ["scripts/common.py", "scripts/github_api.py", "scripts/explain.py", "scripts/digest.py", "scripts/gate.py",
+                   "prompts/write.md", "prompts/check.md", "prompts/sample.json",
+                   "tests/helpers.py", "tests/test_explain.py", "tests/test_digest.py", ".env.example", "requirements.txt"]
+          SNAPSHOTS = {"2026-12-30": "756c8e71cefbb0fd663eb6ba49dd176e5c3e719e", "2026-12-23": "260e7267de8094f55e23c5f6ed85c21d2e3d3992"}
+
+          def download(path):
+              with urllib.request.urlopen(RAW + path, timeout=30) as response:
+                  return response.read()
+
+          def write(path, content):
+              target = pathlib.Path(path)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(content)
+              print(path, len(content))
+
+          for path in FILES:
+              write(path, download(SHARED + path))
+          for day, commit in SNAPSHOTS.items():
+              old = json.loads(download(f"github-weekly-ai-agents/{commit}/data/star-snapshot.json"))["stars"]
+              newest = max(item["at"] for item in old.values())
+              stars = {name: item["count"] for name, item in sorted(old.items()) if item["at"] == newest}
+              record = {"at": datetime.fromisoformat(newest).isoformat(timespec="seconds"), "stars": stars}
+              write(f"data/stars/{day}.json", (json.dumps(record, ensure_ascii=False, indent=1) + "\n").encode())
+          pathlib.Path("data/star-snapshot.json").unlink(missing_ok=True)
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A scripts prompts tests data .env.example requirements.txt
+          git commit -q -m "feat: copy the shared files from github-weekly-trends and convert star records"
+          git push
