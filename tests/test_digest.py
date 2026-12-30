@@ -222,7 +222,7 @@ class FlowTests(unittest.TestCase):
         self.build(dry_run=True)
         md = self.report(self.build(key=False, dry_run=False))
         self.assertEqual(md.count(f"### {dg.WHY}"), 10)
-        self.assertNotIn("붙이지 못해", md)
+        self.assertIn("오늘 설명은 미리 써 둔 것이에요.", md)
         self.assertIn("GEMINI\\_API\\_KEY", md)                                         # 다음 메일을 위해 안내는 남깁니다
 
     def test_too_few_repositories_is_an_error(self):

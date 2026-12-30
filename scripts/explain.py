@@ -281,7 +281,7 @@ class Writer:
         if saved.get("date") == self.today:
             self.saved = {name: Explanation(**item) for name, item in saved["programs"].items()}
         if backend is None:
-            self.trouble = f"쉬운 설명을 쓰는 AI의 열쇠(GEMINI_API_KEY)가 등록되지 않았어요. {secret_page()} 에서 등록하면 다음 메일부터 설명이 붙어요."
+            self.trouble = f"쉬운 설명을 쓰는 AI의 열쇠(GEMINI_API_KEY)가 아직 등록되지 않았어요. {secret_page()} 에서 등록해야 다음 메일에 쉬운 설명이 붙어요."
 
     def explain(self, full_name: str, description: str, readme: str) -> Optional[Explanation]:
         """설명을 돌려줍니다. 이 프로그램만 못 썼으면 None, AI를 못 쓰는 상태면 None 이고 trouble 에 이유가 남습니다."""

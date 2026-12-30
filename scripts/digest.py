@@ -505,8 +505,8 @@ def build(cfg: Config, page: Page, collect: Callable, now: Optional[datetime] = 
 
     notes = notes_for(entries)
     if writer.trouble:   # 열쇠가 없는데 써 둔 설명으로 다 채운 날에도, 다음 메일을 위해 안내는 남깁니다
-        missing = f"오늘은 {bare}개에 쉬운 설명을 붙이지 못해 원문 소개를 실었어요. " if bare else ""
-        notes.append(missing + writer.trouble)
+        about = f"오늘은 {bare}개에 쉬운 설명을 붙이지 못해 원문 소개를 실었어요. " if bare else "오늘 설명은 미리 써 둔 것이에요. "
+        notes.append(about + writer.trouble)
     markdown = render_markdown(page, entries, now, notes)
     html_body = render_html(page, entries, now, notes)
     validate_markdown(markdown)
