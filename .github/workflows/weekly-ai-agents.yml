@@ -31,7 +31,7 @@ jobs:
   weekly-ai-agents:
     name: Pick 10 AI agents & send email
     runs-on: ubuntu-latest
-    timeout-minutes: 270       # 3시까지 기다리는 시간(최대 3시간) + 설명 쓰는 시간
+    timeout-minutes: 330       # 보낼 시각까지 기다리는 시간(최대 3시간 남짓) + 설명 쓰는 시간(보통 30분, 최대 100분)
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
