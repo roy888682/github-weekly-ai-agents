@@ -161,6 +161,12 @@ def problems_in(text: dict, source: dict, others: Iterable[str] = (), strict: bo
     return problems
 
 
+def no_worse(new: dict, old: dict, source: dict) -> bool:
+    """고친 글에 없던 문제가 생기지 않았는지. 주의할 점을 덧붙이면 길어지니 길이는 따지지 않습니다."""
+    before = problems_in(old, source)
+    return all(problem in before or "너무 길다" in problem for problem in problems_in(new, source))
+
+
 # ── AI 부르기 ────────────────────────────────────────────────────────────
 class OutOfService(RuntimeError):
     """AI를 더 부를 수 없는 상태. 메시지는 메일에 그대로 싣고, retry 면 나중에 다시 해 볼 만합니다."""
@@ -414,19 +420,21 @@ class Writer:
             self.save()
 
     def correct(self, full_name: str, verdict: dict) -> None:
-        """짚어 준 문장만 고치고 빠뜨린 주의할 점을 덧붙입니다. 고친 글이 규칙에 어긋나면 그 문장은 그대로 둡니다."""
+        """짚어 준 문장만 고치고 빠뜨린 주의할 점을 덧붙입니다. 규칙에 어긋나는 문장은 넣지 않습니다."""
         item = self.saved[full_name]
         source = {**self.sources[full_name], "hero": item.hero}
         for wrong in verdict["wrong"]:
             sentence, reason, fixed = clean(wrong["sentence"]), clean(wrong["reason"]), clean(wrong["fixed"])
             changed = replaced(item.text, sentence, fixed) if len(sentence) > 5 else item.text
-            done = changed != item.text and set(problems_in(changed, source)) <= set(problems_in(item.text, source))
+            done = changed != item.text and no_worse(changed, item.text, source)
             if done:
                 vars(item).update(changed)
             self.note(f"{full_name} {'고침' if done else '고치지 않음'}: {sentence} → {fixed or '(뺌)'} ({reason})")
         if caution := clean(verdict["caution"]):
-            item.what.append(caution)
-            self.note(f"{full_name} 덧붙임: {caution}")
+            done = no_worse({**item.text, "what": [*item.what, caution]}, item.text, source)
+            if done:
+                item.what.append(caution)
+            self.note(f"{full_name} {'덧붙임' if done else '덧붙이지 않음'}: {caution}")
         item.checked = True
 
     def note(self, text: str) -> None:

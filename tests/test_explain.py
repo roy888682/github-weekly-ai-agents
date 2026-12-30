@@ -348,11 +348,15 @@ class WriterTests(unittest.TestCase):
         self.assertEqual([re.search("고침|고치지 않음", note)[0] for note in writer.notes], ["고침", "고치지 않음", "고치지 않음"])
         self.assertEqual(json.loads(self.path.read_text(encoding="utf-8"))["programs"]["owner/tool"]["steps"], written.steps)
 
-    def test_a_missing_warning_is_added(self):
+    def test_a_missing_warning_is_added_unless_it_breaks_a_rule(self):
         extra = "다만 아직 시험 단계라 읽지 못하는 사진도 있어요."
-        writer, written = self.checked(caution=extra)
-        self.assertEqual(written.what, [*SAMPLE["what"], SAMPLE["caution"], extra])
-        self.assertEqual(len(writer.notes), 1)
+        for caution, added in ((extra, True), (" ".join([extra] * 30), True),    # 길어지는 것은 괜찮습니다
+                               ("다만 이름이 비슷한 @other/*는 다른 사람이 만든 것이에요.", False)):
+            with self.subTest(caution=caution[:30]):
+                self.path.unlink(missing_ok=True)
+                writer, written = self.checked(caution=caution)
+                self.assertEqual(written.what, [*SAMPLE["what"], SAMPLE["caution"], *([caution] if added else [])])
+                self.assertEqual(["덧붙임" in note for note in writer.notes], [added])
 
     def test_texts_are_checked_in_batches_and_a_failed_batch_stays_as_written(self):
         count = ex.BATCH + 2
